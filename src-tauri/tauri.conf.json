@@ -27,6 +27,13 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
     "category": "Education",
     "shortDescription": "Interactive 3D anatomical atlas and biomechanical simulator of the human extraocular muscles.",
     "longDescription": "Interactive 3D anatomical atlas and biomechanical simulator of the extraocular muscles, cranial nerves (CN III, IV, VI), and gaze mechanics. Prepared by Shayan Zahmatkesh; supervised by Dr. Somaye Fallahnezhad, Semnan University of Medical Sciences."
