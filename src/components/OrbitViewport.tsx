@@ -5,18 +5,19 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { useLanguage } from '../i18n/LanguageContext';
-import { H_TEST_LABELS_FA, STRUCTURE_NAMES_FA, t } from '../i18n/translations';
 import type {
   CameraPresetId,
   ClinicalConditionId,
   GazeState,
   MuscleActivation,
   MuscleId,
+  NerveGroupId,
   NerveId,
   OverlayOptions,
   StructureId,
 } from '../anatomy/types';
+import { useLanguage } from '../i18n/LanguageContext';
+import { H_TEST_LABELS_FA, STRUCTURE_NAMES_FA, t } from '../i18n/translations';
 import {
   OrbitSceneController,
   type LabelScreenPoint,
@@ -27,7 +28,7 @@ interface OrbitViewportProps {
   visibility: Record<StructureId, boolean>;
   selectedStructureId: StructureId | null;
   hoveredStructureId: StructureId | null;
-  selectedNerveGroup: 'CN3' | 'CN4' | 'CN6' | null;
+  selectedNerveGroup: NerveGroupId | null;
   selectedNerveDivision: NerveId | null;
   targetGaze: GazeState;
   clinicalCondition: ClinicalConditionId;
@@ -37,14 +38,19 @@ interface OrbitViewportProps {
   playbackSpeed: number;
   hideLabelsForQuiz: boolean;
   cameraCommand: { preset: CameraPresetId; nonce: number } | null;
-  activeHTestLabel: string;
-  activeHTestPrimary: string;
-  activeHTestAntagonist: string;
+  activeHTestLabel?: string;
+  activeHTestPrimary?: string;
+  activeHTestAntagonist?: string;
   labelingPromptText?: string;
   onSelectStructure: (id: StructureId | null) => void;
   onHoverStructure: (id: StructureId | null) => void;
-  onHTestTick: (progress01: number, label: string, primary: string, antagonist: string) => void;
-  onActivationsUpdate: (acts: Record<MuscleId, MuscleActivation>) => void;
+  onHTestTick?: (
+    progress01: number,
+    label: string,
+    primary: string,
+    antagonist: string,
+  ) => void;
+  onActivationsUpdate?: (acts: Record<MuscleId, MuscleActivation>) => void;
 }
 
 export const OrbitViewport: React.FC<OrbitViewportProps> = ({
@@ -90,61 +96,75 @@ export const OrbitViewport: React.FC<OrbitViewportProps> = ({
     onActivationsUpdate,
   };
 
-  const initialStateRef = useRef<OrbitSceneStateInput>({
-    visibility,
-    selectedStructureId,
-    hoveredStructureId,
-    selectedNerveGroup,
-    selectedNerveDivision,
-    targetGaze,
-    clinicalCondition,
-    overlays,
-    hTestPlaying,
-    hTestProgress,
-    playbackSpeed,
-    hideLabelsForQuiz,
-  });
-
-  // Mount WebGL scene once
   useEffect(() => {
     const el = mountRef.current;
     if (!el) return;
 
-    const updateSize = () => {
-      setViewportSize({ w: el.clientWidth || 800, h: el.clientHeight || 600 });
+    const initialState: OrbitSceneStateInput = {
+      visibility,
+      selectedStructureId,
+      hoveredStructureId,
+      selectedNerveGroup,
+      selectedNerveDivision,
+      targetGaze,
+      clinicalCondition,
+      overlays,
+      hTestPlaying,
+      hTestProgress,
+      playbackSpeed,
+      hideLabelsForQuiz,
     };
-    updateSize();
 
     try {
-      const ctrl = new OrbitSceneController(el, initialStateRef.current, {
+      const ctrl = new OrbitSceneController(el, initialState, {
         onSelectStructure: (id) => callbacksRef.current.onSelectStructure(id),
         onHoverStructure: (id) => callbacksRef.current.onHoverStructure(id),
-        onLabelsUpdate: (next) => setLabels(next),
-        onHTestTick: (p, lbl, pri, ant) =>
-          callbacksRef.current.onHTestTick(p, lbl, pri, ant),
-        onActivationsUpdate: (acts) => callbacksRef.current.onActivationsUpdate(acts),
+        onLabelsUpdate: (pts) => {
+          setLabels(pts);
+          if (mountRef.current) {
+            setViewportSize({
+              w: mountRef.current.clientWidth,
+              h: mountRef.current.clientHeight,
+            });
+          }
+        },
+        onHTestTick: (p, l, pri, ant) =>
+          callbacksRef.current.onHTestTick?.(p, l, pri, ant),
+        onActivationsUpdate: (acts) =>
+          callbacksRef.current.onActivationsUpdate?.(acts),
         onWebGLContextError: (msg) => setWebglError(msg),
       });
       controllerRef.current = ctrl;
+      setViewportSize({ w: el.clientWidth, h: el.clientHeight });
     } catch (err) {
       setWebglError(
         err instanceof Error
           ? err.message
-          : 'WebGL is unavailable in this browser environment.',
+          : 'Unable to initialize 3D WebGL viewport on this device.',
       );
     }
 
-    const ro = new ResizeObserver(updateSize);
-    ro.observe(el);
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (mountRef.current) {
+              setViewportSize({
+                w: mountRef.current.clientWidth,
+                h: mountRef.current.clientHeight,
+              });
+            }
+          })
+        : null;
+    ro?.observe(el);
 
     return () => {
-      ro.disconnect();
+      ro?.disconnect();
       controllerRef.current?.dispose();
       controllerRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync React state to imperative Three.js controller without tearing down canvas
   useEffect(() => {
     controllerRef.current?.updateState({
       visibility,
@@ -175,29 +195,28 @@ export const OrbitViewport: React.FC<OrbitViewportProps> = ({
     hideLabelsForQuiz,
   ]);
 
-  // Execute smooth camera preset transitions
   useEffect(() => {
     if (!cameraCommand) return;
     controllerRef.current?.setCameraPreset(cameraCommand.preset);
   }, [cameraCommand]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0b111b]">
+    <div className="relative h-full w-full overflow-hidden bg-[#eaeff7]">
       {/* Isolated WebGL mount container */}
       <div ref={mountRef} className="h-full w-full touch-none select-none" />
 
       {/* Graceful fallback if WebGL fails */}
       {webglError && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#0b111b] p-6 text-center">
-          <div className="max-w-md rounded-xl border border-slate-700 bg-[#101724] p-6">
-            <h2 className="text-base font-semibold text-slate-100">
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-100 p-6 text-center">
+          <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-lg">
+            <h2 className="text-base font-bold text-slate-900">
               {t(lang, 'viewportUnavailable')}
             </h2>
-            <p className="mt-2 text-sm text-slate-400">{webglError}</p>
+            <p className="mt-2 text-sm text-slate-600">{webglError}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-sky-500/50 bg-sky-500/15 px-4 py-2 text-sm font-medium text-sky-200 hover:bg-sky-500/25"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
             >
               <RotateCcw className="h-4 w-4" />
               {t(lang, 'reloadViewport')}
@@ -222,14 +241,14 @@ export const OrbitViewport: React.FC<OrbitViewportProps> = ({
                   y1={lbl.anchorY}
                   x2={lbl.labelX}
                   y2={lbl.labelY}
-                  stroke={lbl.isSelected ? '#38bdf8' : 'rgba(148, 163, 184, 0.48)'}
-                  strokeWidth={lbl.isSelected ? 1.5 : 1}
+                  stroke={lbl.isSelected ? '#0284c7' : 'rgba(71, 85, 105, 0.45)'}
+                  strokeWidth={lbl.isSelected ? 1.75 : 1.1}
                 />
                 <circle
                   cx={lbl.anchorX}
                   cy={lbl.anchorY}
                   r={lbl.isSelected ? 3.5 : 2.5}
-                  fill={lbl.isSelected ? '#38bdf8' : '#cbd5e1'}
+                  fill={lbl.isSelected ? '#0284c7' : '#475569'}
                 />
               </g>
             ))}
@@ -248,15 +267,17 @@ export const OrbitViewport: React.FC<OrbitViewportProps> = ({
                     ? 'translate(-100%, -50%)'
                     : 'translate(0%, -50%)',
               }}
-              className={`pointer-events-auto absolute whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] leading-tight shadow-md backdrop-blur-sm transition-colors ${
+              className={`pointer-events-auto absolute max-w-[205px] truncate rounded-lg border px-2.5 py-1 text-[11px] leading-tight shadow-sm backdrop-blur-md transition-all ${
                 lbl.isSelected
-                  ? 'border-sky-400 bg-[#0d1d30]/95 font-semibold text-sky-100'
-                  : 'border-slate-700/75 bg-[#0d1422]/85 text-slate-200 hover:border-sky-500/70 hover:text-white'
+                  ? 'border-sky-500 bg-sky-50/95 font-bold text-sky-950 ring-2 ring-sky-400/30'
+                  : 'border-slate-300/90 bg-white/92 font-medium text-slate-800 hover:border-sky-400 hover:bg-white hover:text-slate-950'
               }`}
             >
-              <div>{lang === 'fa' ? STRUCTURE_NAMES_FA[lbl.id] ?? lbl.text : lbl.text}</div>
+              <div className="truncate">
+                {lang === 'fa' ? STRUCTURE_NAMES_FA[lbl.id] ?? lbl.text : lbl.text}
+              </div>
               {lbl.subtext && overlays.showSpiralOfTillaux && (
-                <div className="font-mono-tabular text-[10px] text-amber-300/90">
+                <div className="font-mono-tabular text-[10px] font-semibold text-amber-700">
                   {lang === 'fa'
                     ? lbl.subtext.replace('from limbus', 'از لیمبوس')
                     : lbl.subtext}
@@ -267,35 +288,36 @@ export const OrbitViewport: React.FC<OrbitViewportProps> = ({
         </div>
       )}
 
-      {/* Minimal Top-Left Anatomical Orientation Context */}
-      <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-0.5 rounded-lg border border-slate-800/70 bg-[#0d1422]/70 px-2.5 py-1.5 text-[11px] text-slate-300 backdrop-blur-sm">
-        <div className="font-medium tracking-wide text-slate-100">
-          {t(lang, 'rightOrbit')}
+      {/* Minimal Top-Start Anatomical Orientation Pill (hidden when quiz banner is active) */}
+      {!labelingPromptText && (
+        <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/88 px-2.5 py-1 text-[11px] shadow-xs backdrop-blur-md">
+          <span className="h-2 w-2 rounded-full bg-sky-500" />
+          <span className="font-semibold text-slate-800">{t(lang, 'rightOrbit')}</span>
+          <span className="hidden text-[10px] text-slate-500 md:inline">
+            · {t(lang, 'orientationAxes')}
+          </span>
         </div>
-        <div className="text-[10px] text-slate-400">
-          {t(lang, 'orientationAxes')}
-        </div>
-      </div>
+      )}
 
-      {/* Live H-Test Readout Overlay */}
+      {/* Live H-Test Readout Pill */}
       {hTestPlaying && (
         <div
-          className="pointer-events-none absolute top-3 right-3 rounded-lg border border-slate-700/80 bg-[#0e1624]/90 px-3 py-2 shadow-lg backdrop-blur-md"
+          className="pointer-events-none absolute top-2.5 right-2.5 max-w-[75vw] rounded-xl border border-sky-300 bg-white/94 px-3 py-1.5 shadow-md backdrop-blur-md"
           aria-live="polite"
         >
-          <div className="text-[11px] font-medium text-sky-300">
+          <div className="truncate text-[11px] font-bold text-sky-700">
             {t(lang, 'hPatternExam')} ·{' '}
-            {lang === 'fa' ? H_TEST_LABELS_FA[activeHTestLabel] ?? activeHTestLabel : activeHTestLabel}
+            {lang === 'fa' ? H_TEST_LABELS_FA[activeHTestLabel ?? ''] ?? activeHTestLabel : activeHTestLabel}
           </div>
-          <div className="mt-0.5 text-[11px] text-slate-300">
+          <div className="mt-0.5 truncate text-[10px] text-slate-600 sm:text-[11px]">
             {t(lang, 'agonist')}:{' '}
-            <span className="font-mono-tabular font-semibold text-rose-300">
-              {lang === 'fa' ? H_TEST_LABELS_FA[activeHTestPrimary] ?? activeHTestPrimary : activeHTestPrimary}
+            <span className="font-mono-tabular font-bold text-rose-600">
+              {lang === 'fa' ? H_TEST_LABELS_FA[activeHTestPrimary ?? ''] ?? activeHTestPrimary : activeHTestPrimary}
             </span>
             {' · '}
             {t(lang, 'antagonist')}:{' '}
-            <span className="font-mono-tabular text-slate-400">
-              {lang === 'fa' ? H_TEST_LABELS_FA[activeHTestAntagonist] ?? activeHTestAntagonist : activeHTestAntagonist}
+            <span className="font-mono-tabular font-medium text-slate-500">
+              {lang === 'fa' ? H_TEST_LABELS_FA[activeHTestAntagonist ?? ''] ?? activeHTestAntagonist : activeHTestAntagonist}
             </span>
           </div>
         </div>
@@ -303,22 +325,9 @@ export const OrbitViewport: React.FC<OrbitViewportProps> = ({
 
       {/* Active Labeling Exercise Banner */}
       {labelingPromptText && (
-        <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-lg border border-sky-500/60 bg-[#0e1c2f]/95 px-4 py-1.5 text-center shadow-lg backdrop-blur-md">
-          <div className="text-[11px] text-sky-300">{t(lang, 'clickIn3D')}</div>
-          <div className="text-sm font-semibold text-slate-100">{labelingPromptText}</div>
-        </div>
-      )}
-
-      {/* Spiral of Tillaux subtle legend when toggled on */}
-      {overlays.showSpiralOfTillaux && !labelingPromptText && (
-        <div className="pointer-events-none absolute bottom-20 left-3 rounded-lg border border-amber-500/35 bg-[#101724]/85 px-3 py-2 text-[11px] backdrop-blur-sm">
-          <div className="font-medium text-amber-300">{t(lang, 'spiralTitle')}</div>
-          <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono-tabular text-slate-300">
-            <span>MR: 5.5 mm</span>
-            <span>LR: 6.9 mm</span>
-            <span>IR: 6.5 mm</span>
-            <span>SR: 7.7 mm</span>
-          </div>
+        <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 mx-auto max-w-sm rounded-xl border border-sky-400 bg-white/95 px-3.5 py-1.5 text-center shadow-md backdrop-blur-md">
+          <div className="text-[10px] font-semibold text-sky-600">{t(lang, 'clickIn3D')}</div>
+          <div className="truncate text-xs font-bold text-slate-900 sm:text-sm">{labelingPromptText}</div>
         </div>
       )}
     </div>

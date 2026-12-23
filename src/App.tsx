@@ -6,16 +6,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
-  ChevronDown,
-  Eye,
-  GraduationCap,
   HelpCircle,
   Languages,
   Layers,
-  PanelRight,
   RotateCcw,
 } from 'lucide-react';
-import { applyClinicalConstraint, computeMuscleActivations, sampleHTest } from './anatomy/biomechanics';
+import {
+  applyClinicalConstraint,
+  computeMuscleActivations,
+  MUSCLE_MOTOR_PULLS,
+  sampleHTest,
+} from './anatomy/biomechanics';
 import { GAZE_PRESETS } from './anatomy/constants';
 import { CLINICAL_CASES, STRUCTURES } from './anatomy/data';
 import { LABELING_TARGETS } from './anatomy/quizData';
@@ -44,8 +45,13 @@ import { OrbitViewport } from './components/OrbitViewport';
 import { RightInspectorPanel } from './components/RightInspectorPanel';
 import { UserGuideModal } from './components/UserGuideModal';
 import { useLanguage } from './i18n/LanguageContext';
-import { ACADEMIC_CREDITS, MODULE_LABELS, t } from './i18n/translations';
 import { LABELING_FA } from './i18n/studyTranslations';
+import {
+  ACADEMIC_CREDITS,
+  MODULE_LABELS,
+  STRUCTURE_NAMES_FA,
+  t,
+} from './i18n/translations';
 
 function buildInitialVisibility(): Record<StructureId, boolean> {
   const map = {} as Record<StructureId, boolean>;
@@ -63,7 +69,7 @@ const DEFAULT_OVERLAYS: OverlayOptions = {
   showTendons: true,
   showActionVector: false,
   showCranialNerves: true,
-  boneOpacity: 0.16,
+  boneOpacity: 0.24,
   fatOpacity: 0,
   globeOpacity: 0.98,
   isolatedStructureId: null,
@@ -76,19 +82,22 @@ const PRIMARY_GAZE: GazeState = {
   eyelidOpen: 0.86,
 };
 
-const PRIMARY_NAV_IDS: ModuleId[] = ['atlas', 'movements', 'nerves', 'clinical'];
-const STUDY_NAV_IDS: ModuleId[] = ['quiz', 'flashcards', 'labeling'];
+const ALL_NAV_TABS: ModuleId[] = [
+  'atlas',
+  'movements',
+  'nerves',
+  'clinical',
+  'quiz',
+  'flashcards',
+  'labeling',
+];
 
 export default function App() {
   const { lang, toggleLang } = useLanguage();
   const [activeModule, setActiveModule] = useState<ModuleId>('atlas');
-  // Start with Layers drawer collapsed for a clean, minimal 3D-first layout
   const [leftOpen, setLeftOpen] = useState(false);
-  const [rightOpen, setRightOpen] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
-  );
+  const [rightOpen, setRightOpen] = useState(true);
   const [dockCollapsed, setDockCollapsed] = useState(false);
-  const [studyMenuOpen, setStudyMenuOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const [visibility, setVisibility] = useState<Record<StructureId, boolean>>(
@@ -101,6 +110,7 @@ export default function App() {
 
   const [rawGaze, setRawGaze] = useState<GazeState>(PRIMARY_GAZE);
   const [activeGazePresetId, setActiveGazePresetId] = useState<GazePresetId | null>('primary');
+  const [activeMotorMuscle, setActiveMotorMuscle] = useState<MuscleId | null>(null);
   const [clinicalCondition, setClinicalCondition] = useState<ClinicalConditionId>('normal');
   const [overlays, setOverlays] = useState<OverlayOptions>(DEFAULT_OVERLAYS);
 
@@ -123,7 +133,7 @@ export default function App() {
     computeMuscleActivations(PRIMARY_GAZE, 'normal'),
   );
 
-  // Labeling Exercise state
+  // 3D Labeling Exercise state
   const [labelIdx, setLabelIdx] = useState(0);
   const [labelScore, setLabelScore] = useState(0);
   const [labelAttempts, setLabelAttempts] = useState(0);
@@ -149,20 +159,45 @@ export default function App() {
         setRightOpen(true);
       }
       if (mod === 'nerves') {
-        setOverlays((o) => ({ ...o, showCranialNerves: true, globeOpacity: 0.72 }));
+        setOverlays((o) => ({ ...o, showCranialNerves: true }));
       } else if (mod === 'movements') {
-        triggerCamera('anterior');
-        setOverlays((o) => ({ ...o, globeOpacity: 0.96 }));
-      } else if (mod === 'clinical') {
-        triggerCamera('anterior');
+        if (clinicalCondition !== 'normal') {
+          setClinicalCondition('normal');
+        }
       } else if (mod === 'labeling') {
         setSelectedStructureId(null);
         setSelectedNerveGroup(null);
         setSelectedNerveDivision(null);
+        setLabelFeedback(null);
       }
     },
-    [triggerCamera],
+    [clinicalCondition],
   );
+
+  const handleToggleVisibility = useCallback((id: StructureId) => {
+    setVisibility((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, []);
+
+  const handleShowAll = useCallback(() => {
+    setVisibility(buildInitialVisibility());
+    setOverlays((o) => ({ ...o, isolatedStructureId: null }));
+  }, []);
+
+  const handleResetAll = useCallback(() => {
+    setVisibility(buildInitialVisibility());
+    setSelectedStructureId(null);
+    setHoveredStructureId(null);
+    setSelectedNerveGroup(null);
+    setSelectedNerveDivision(null);
+    setClinicalCondition('normal');
+    setRawGaze(PRIMARY_GAZE);
+    setActiveGazePresetId('primary');
+    setActiveMotorMuscle(null);
+    setHTestPlaying(false);
+    setHTestProgress(0);
+    setOverlays(DEFAULT_OVERLAYS);
+    triggerCamera('oblique');
+  }, [triggerCamera]);
 
   const handleSelectStructure = useCallback(
     (id: StructureId | null) => {
@@ -170,43 +205,55 @@ export default function App() {
         const target = LABELING_TARGETS[labelIdx];
         if (!target) return;
         setLabelAttempts((a) => a + 1);
-        const isSOAlias = target.id === 'superior_oblique' && id === 'superior_oblique_tendon';
-        if (id === target.id || isSOAlias) {
+        const isMatch =
+          id === target.id ||
+          (target.id === 'superior_oblique' && id === 'superior_oblique_tendon') ||
+          (target.id === 'levator_palpebrae' && id === 'levator_aponeurosis');
+
+        if (isMatch) {
+          const targetName =
+            lang === 'fa'
+              ? LABELING_FA[target.id]?.prompt ?? target.prompt
+              : target.prompt;
           setLabelScore((s) => s + 1);
           setLabelFeedback({
             correct: true,
-            message: `Correct — ${STRUCTURES[target.id].name} identified.`,
+            message:
+              lang === 'fa'
+                ? `آفرین! «${targetName}» را به‌درستی انتخاب کردید.`
+                : `Correct! Identified ${targetName}.`,
           });
-          setSelectedStructureId(id);
-          window.setTimeout(() => {
-            setLabelIdx((i) => i + 1);
-            setSelectedStructureId(null);
-            setLabelFeedback(null);
-          }, 850);
+          setSelectedStructureId(target.id);
+          setLabelIdx((i) => i + 1);
         } else {
+          const clickedName =
+            lang === 'fa'
+              ? STRUCTURE_NAMES_FA[id] ?? STRUCTURES[id].name
+              : STRUCTURES[id].name;
           setLabelFeedback({
             correct: false,
-            message: `That was ${STRUCTURES[id].name}. Try locating ${target.prompt}.`,
+            message:
+              lang === 'fa'
+                ? `نادرست — شما روی «${clickedName}» کلیک کردید. دوباره امتحان کنید.`
+                : `Not quite — you clicked ${clickedName}. Try again.`,
           });
         }
         return;
       }
 
+      setSelectedNerveGroup(null);
+      setSelectedNerveDivision(null);
       setSelectedStructureId(id);
       if (id) {
-        setSelectedNerveGroup(null);
-        setSelectedNerveDivision(null);
-        if (activeModule === 'atlas' || activeModule === 'quiz' || activeModule === 'flashcards') {
-          setRightOpen(true);
+        setVisibility((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+        setRightOpen(true);
+        if (activeModule !== 'atlas') {
+          setActiveModule('atlas');
         }
       }
     },
-    [activeModule, labelIdx],
+    [activeModule, labelIdx, lang],
   );
-
-  const handleToggleVisibility = useCallback((id: StructureId) => {
-    setVisibility((prev) => ({ ...prev, [id]: !prev[id] }));
-  }, []);
 
   const handleIsolate = useCallback((id: StructureId) => {
     setOverlays((prev) => ({
@@ -217,46 +264,53 @@ export default function App() {
 
   const handleHide = useCallback((id: StructureId) => {
     setVisibility((prev) => ({ ...prev, [id]: false }));
+    setOverlays((prev) =>
+      prev.isolatedStructureId === id ? { ...prev, isolatedStructureId: null } : prev,
+    );
   }, []);
-
-  const handleShowAll = useCallback(() => {
-    setVisibility((prev) => {
-      const next = { ...prev };
-      (Object.keys(next) as StructureId[]).forEach((k) => {
-        next[k] = k === 'orbital_fat' ? false : true;
-      });
-      return next;
-    });
-    setOverlays((prev) => ({ ...prev, isolatedStructureId: null }));
-  }, []);
-
-  const handleResetAll = useCallback(() => {
-    setVisibility(buildInitialVisibility());
-    setOverlays(DEFAULT_OVERLAYS);
-    setSelectedStructureId(null);
-    setSelectedNerveGroup(null);
-    setSelectedNerveDivision(null);
-    setClinicalCondition('normal');
-    setHTestPlaying(false);
-    setHTestProgress(0);
-    setRawGaze(PRIMARY_GAZE);
-    setActiveGazePresetId('primary');
-    triggerCamera('oblique');
-  }, [triggerCamera]);
 
   const handleSelectGazePreset = useCallback((id: GazePresetId) => {
     const preset = GAZE_PRESETS.find((g) => g.id === id);
     if (!preset) return;
     setHTestPlaying(false);
+    setActiveMotorMuscle(null);
     setActiveGazePresetId(id);
     setRawGaze({ ...preset.state });
   }, []);
 
   const handleChangeGazeManual = useCallback((patch: Partial<GazeState>) => {
     setHTestPlaying(false);
+    setActiveMotorMuscle(null);
     setActiveGazePresetId(null);
     setRawGaze((prev) => ({ ...prev, ...patch }));
   }, []);
+
+  const handleMotorPull = useCallback((mid: MuscleId | null) => {
+    setHTestPlaying(false);
+    if (!mid) {
+      setActiveMotorMuscle(null);
+      setActiveGazePresetId('primary');
+      setRawGaze(PRIMARY_GAZE);
+      setOverlays((o) => ({ ...o, showActionVector: false }));
+      return;
+    }
+    const profile = MUSCLE_MOTOR_PULLS[mid];
+    setClinicalCondition('normal');
+    setActiveMotorMuscle(mid);
+    setActiveGazePresetId(null);
+    setSelectedNerveGroup(null);
+    setSelectedNerveDivision(null);
+    setSelectedStructureId(profile.structureId);
+    setOverlays((o) => ({ ...o, showActionVector: true }));
+    setRawGaze({ ...profile.state });
+  }, []);
+
+  const handleQuickDockMotorPull = useCallback(
+    (mid: MuscleId) => {
+      handleMotorPull(activeMotorMuscle === mid ? null : mid);
+    },
+    [activeMotorMuscle, handleMotorPull],
+  );
 
   const handleSelectNerve = useCallback((group: NerveGroupId | null, division: NerveId | null) => {
     setSelectedStructureId(null);
@@ -268,6 +322,7 @@ export default function App() {
   const handleSelectClinical = useCallback((id: ClinicalConditionId) => {
     setClinicalCondition(id);
     setHTestPlaying(false);
+    setActiveMotorMuscle(null);
     const c = CLINICAL_CASES.find((item) => item.id === id);
     if (c) {
       setRawGaze({ ...c.restingGaze });
@@ -277,6 +332,7 @@ export default function App() {
 
   const handleScrubHTest = useCallback((progress01: number) => {
     setHTestPlaying(false);
+    setActiveMotorMuscle(null);
     setHTestProgress(progress01);
     const sample = sampleHTest(progress01);
     setRawGaze({ ...sample.state });
@@ -288,6 +344,7 @@ export default function App() {
   }, []);
 
   const handleReplayHTest = useCallback(() => {
+    setActiveMotorMuscle(null);
     setHTestProgress(0);
     setHTestPlaying(true);
     triggerCamera('anterior');
@@ -301,7 +358,7 @@ export default function App() {
     [],
   );
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts (Desktop)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
@@ -309,8 +366,9 @@ export default function App() {
         setDockCollapsed((c) => !c);
       } else if (e.key === 'r' || e.key === 'R') {
         triggerCamera('oblique');
-      } else if (e.code === 'Space' && activeModule === 'movements') {
+      } else if (e.code === 'Space') {
         e.preventDefault();
+        setActiveMotorMuscle(null);
         setHTestPlaying((p) => !p);
       } else if (e.key === 'ArrowRight') {
         handleChangeGazeManual({ yawDeg: Math.max(-35, rawGaze.yawDeg - 5) });
@@ -324,19 +382,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeModule, handleChangeGazeManual, rawGaze.pitchDeg, rawGaze.yawDeg, triggerCamera]);
-
-  // Collapse sidebars automatically when switching to narrow/mobile viewports
-  useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth < 1024) {
-        setLeftOpen(false);
-        setRightOpen(false);
-      }
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+  }, [handleChangeGazeManual, rawGaze.pitchDeg, rawGaze.yawDeg, triggerCamera]);
 
   const activeLabelTarget =
     activeModule === 'labeling' && labelIdx < LABELING_TARGETS.length
@@ -345,110 +391,68 @@ export default function App() {
         : LABELING_TARGETS[labelIdx].prompt
       : undefined;
 
+  const isStudyModule =
+    activeModule === 'quiz' || activeModule === 'flashcards' || activeModule === 'labeling';
+
   return (
     <div
-      className="relative flex h-full w-full flex-col overflow-hidden bg-[#0b111b] text-slate-100"
+      className="relative flex h-full w-full flex-col overflow-hidden bg-slate-50 text-slate-900"
       data-module={activeModule}
       data-clinical={clinicalCondition}
     >
-      {/* Minimal Modern Top Bar */}
-      <header className="z-30 flex min-h-13 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-[#0c1320]/95 px-3 py-1.5 backdrop-blur-md md:h-13 md:flex-nowrap md:px-4 md:py-0">
-        {/* Brand */}
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/15 text-sky-300">
-            <Eye className="h-4 w-4" />
-          </div>
-          <div className="leading-tight">
-            <div className="whitespace-nowrap text-xs font-semibold tracking-tight text-white sm:text-sm">
+      {/* Clean Minimal Clinical Light Header */}
+      <header className="z-30 flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 py-1.5 sm:px-4">
+        {/* Brand & Always-Visible Concise Academic Credits */}
+        <div className="flex min-w-0 items-center gap-2">
+          <img
+            src="./icon.svg"
+            alt=""
+            className="h-7 w-7 shrink-0 rounded-lg border border-slate-200 shadow-2xs sm:h-8 sm:w-8"
+          />
+          <div className="min-w-0 leading-tight">
+            <div className="truncate text-xs font-bold tracking-tight text-slate-900 sm:text-sm">
               {t(lang, 'appTitle')}
             </div>
-            <div className="text-[10px] text-slate-400">
+            <div className="truncate text-[10px] font-medium text-slate-500">
               {ACADEMIC_CREDITS[lang].bannerText}
             </div>
           </div>
         </div>
 
-        {/* Center Navigation: 4 Core Modes + Study Tools Dropdown */}
+        {/* Desktop Center Segmented Navigation (Zero Dropdowns, Zero Clipping!) */}
         <nav
           aria-label="Educational Modules"
-          className="order-3 flex w-full min-w-0 items-center gap-1 overflow-x-auto border-t border-slate-800/70 pt-1 md:order-2 md:w-auto md:overflow-visible md:border-t-0 md:pt-0"
+          className="hidden shrink-0 items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100/80 p-0.5 xl:flex"
         >
-          <div className="flex items-center gap-1 rounded-lg border border-slate-800/80 bg-slate-900/60 p-0.5">
-            {PRIMARY_NAV_IDS.map((id) => {
-              const active = activeModule === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setStudyMenuOpen(false);
-                    handleSelectModule(id);
-                  }}
-                  className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
-                    active
-                      ? 'bg-sky-500/20 text-sky-100 shadow-sm ring-1 ring-sky-400/40'
-                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
-                  }`}
-                >
-                  {MODULE_LABELS[lang][id]}
-                </button>
-              );
-            })}
-
-            {/* Study Tools Dropdown (Quiz, Flashcards, 3D Labeling) */}
-            <div className="relative">
+          {ALL_NAV_TABS.map((id) => {
+            const active = activeModule === id;
+            return (
               <button
+                key={id}
                 type="button"
-                onClick={() => setStudyMenuOpen((o) => !o)}
-                aria-expanded={studyMenuOpen}
-                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
-                  STUDY_NAV_IDS.includes(activeModule)
-                    ? 'bg-emerald-500/20 text-emerald-100 ring-1 ring-emerald-400/40'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
+                onClick={() => handleSelectModule(id)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-all ${
+                  active
+                    ? 'bg-white text-sky-700 shadow-xs ring-1 ring-slate-200'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <GraduationCap className="h-3.5 w-3.5" />
-                {t(lang, 'studyTools')}
-                <ChevronDown className="h-3 w-3 opacity-70" />
+                {MODULE_LABELS[lang][id]}
               </button>
-              {studyMenuOpen && (
-                <div
-                  className="absolute top-full z-50 mt-1.5 min-w-44 rounded-lg border border-slate-700/90 bg-[#0e1625] p-1 shadow-2xl ltr:right-0 rtl:left-0"
-                  onMouseLeave={() => setStudyMenuOpen(false)}
-                >
-                  {STUDY_NAV_IDS.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => {
-                        setStudyMenuOpen(false);
-                        handleSelectModule(id);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                        activeModule === id
-                          ? 'bg-sky-500/20 text-sky-100'
-                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                      }`}
-                    >
-                      <span>{MODULE_LABELS[lang][id]}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+            );
+          })}
         </nav>
 
         {/* Right Utility Actions */}
-        <div className="order-2 flex shrink-0 items-center gap-1.5 md:order-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => setLeftOpen((o) => !o)}
             title={t(lang, 'layersBtn')}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition-colors ${
               leftOpen
-                ? 'border-sky-500/60 bg-sky-500/15 text-sky-100'
-                : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-white'
+                ? 'border-sky-500 bg-sky-50 text-sky-800'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -457,24 +461,11 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setRightOpen((o) => !o)}
-            title={t(lang, 'inspectorBtn')}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors lg:hidden ${
-              rightOpen
-                ? 'border-sky-500/60 bg-sky-500/15 text-sky-100'
-                : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-white'
-            }`}
-          >
-            <PanelRight className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
             onClick={() => setGuideOpen(true)}
             title={t(lang, 'guideBtn')}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-sky-500/70 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800"
           >
-            <HelpCircle className="h-3.5 w-3.5 text-sky-400" />
+            <HelpCircle className="h-3.5 w-3.5 text-sky-600" />
             <span className="hidden sm:inline">{t(lang, 'guideBtn')}</span>
           </button>
 
@@ -482,14 +473,14 @@ export default function App() {
             type="button"
             onClick={() => handleSelectModule('references')}
             title={t(lang, 'creditsBtn')}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition-colors ${
               activeModule === 'references'
-                ? 'border-sky-500/60 bg-sky-500/15 text-sky-100'
-                : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-white'
+                ? 'border-sky-500 bg-sky-50 text-sky-800'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">{t(lang, 'creditsBtn')}</span>
+            <span className="hidden md:inline">{t(lang, 'creditsBtn')}</span>
           </button>
 
           {/* Bilingual EN / فارسی Toggle */}
@@ -497,7 +488,7 @@ export default function App() {
             type="button"
             onClick={toggleLang}
             title={lang === 'en' ? 'تغییر به فارسی' : 'Switch to English'}
-            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition-colors hover:border-emerald-400 hover:bg-emerald-500/20"
+            className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-100"
           >
             <Languages className="h-3.5 w-3.5" />
             <span>{lang === 'en' ? 'فارسی' : 'EN'}</span>
@@ -508,15 +499,41 @@ export default function App() {
             onClick={handleResetAll}
             title={t(lang, 'resetView')}
             aria-label={t(lang, 'resetView')}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-1.5 text-slate-300 transition-colors hover:border-sky-500 hover:text-white"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 transition-colors hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
       </header>
 
-      {/* Main 3-Column Interactive Workspace */}
-      <main className="relative flex min-h-0 flex-1 overflow-hidden">
+      {/* Medium-Screen Tablet Navigation Strip (lg to xl) */}
+      <nav
+        aria-label="Tablet Navigation"
+        className="no-scrollbar hidden shrink-0 items-center gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50/90 px-3 py-1 lg:flex xl:hidden"
+      >
+        {ALL_NAV_TABS.map((id) => {
+          const active = activeModule === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleSelectModule(id)}
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-all ${
+                active
+                  ? 'bg-sky-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
+              }`}
+            >
+              {MODULE_LABELS[lang][id]}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Main Responsive Workspace:
+          - Desktop (lg+): Horizontal 3-column layout [Layers? | 3D Viewport | Inspector/Study]
+          - Mobile (<lg): Vertical non-overlapping split [Top: 3D Viewport | Bottom: Collapsible Sheet] */}
+      <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <LeftExplorerPanel
           open={leftOpen}
           onToggleOpen={() => setLeftOpen((o) => !o)}
@@ -530,7 +547,8 @@ export default function App() {
           onResetAll={handleResetAll}
         />
 
-        <div className="relative min-w-0 flex-1">
+        {/* Hero 3D Viewport — Always unobstructed, minimum 42vh on mobile */}
+        <div className="relative min-h-[38vh] min-w-0 flex-1">
           <OrbitViewport
             visibility={visibility}
             selectedStructureId={selectedStructureId}
@@ -559,11 +577,16 @@ export default function App() {
             collapsed={dockCollapsed}
             onToggleCollapsed={() => setDockCollapsed((c) => !c)}
             activeCameraPreset={activeCameraPreset}
+            activeMotorMuscle={activeMotorMuscle}
             hTestPlaying={hTestPlaying}
             hTestProgress={hTestProgress}
             playbackSpeed={playbackSpeed}
             onSelectCameraPreset={triggerCamera}
-            onToggleHTest={() => setHTestPlaying((p) => !p)}
+            onQuickMotorPull={handleQuickDockMotorPull}
+            onToggleHTest={() => {
+              setActiveMotorMuscle(null);
+              setHTestPlaying((p) => !p);
+            }}
             onReplayHTest={handleReplayHTest}
             onScrubHTest={handleScrubHTest}
             onChangeSpeed={setPlaybackSpeed}
@@ -572,66 +595,76 @@ export default function App() {
           />
         </div>
 
-        {/* Context-Sensitive Right Panel / Educational Module */}
-        {activeModule === 'quiz' ? (
-          <QuizModule
-            onHighlightStructure={(id) => {
-              setSelectedStructureId(id);
-            }}
-            onTriggerGaze={handleSelectGazePreset}
-            onClose={() => setActiveModule('atlas')}
-          />
-        ) : activeModule === 'flashcards' ? (
-          <FlashcardsModule
-            onSelectMuscleStructure={(id) => setSelectedStructureId(id)}
-            onClose={() => setActiveModule('atlas')}
-          />
-        ) : activeModule === 'labeling' ? (
-          <LabelingModule
-            currentIndex={labelIdx}
-            score={labelScore}
-            attempts={labelAttempts}
-            lastFeedback={labelFeedback}
-            onRestart={() => {
-              setLabelIdx(0);
-              setLabelScore(0);
-              setLabelAttempts(0);
-              setLabelFeedback(null);
-              setSelectedStructureId(null);
-            }}
-            onSkip={() => {
-              setLabelIdx((i) => i + 1);
-              setLabelFeedback(null);
-            }}
-            onClose={() => setActiveModule('atlas')}
-          />
-        ) : (
-          <RightInspectorPanel
-            open={rightOpen}
-            onToggleOpen={() => setRightOpen((o) => !o)}
-            activeModule={activeModule}
-            selectedStructureId={selectedStructureId}
-            selectedNerveGroup={selectedNerveGroup}
-            selectedNerveDivision={selectedNerveDivision}
-            targetGaze={constrainedTargetGaze}
-            activeGazePresetId={activeGazePresetId}
-            clinicalCondition={clinicalCondition}
-            activations={activations}
-            overlays={overlays}
-            onSelectStructure={handleSelectStructure}
-            onIsolateStructure={handleIsolate}
-            onHideStructure={handleHide}
-            onShowAll={handleShowAll}
-            onResetModel={handleResetAll}
-            onUpdateOverlays={(patch) => setOverlays((o) => ({ ...o, ...patch }))}
-            onSelectGazePreset={handleSelectGazePreset}
-            onChangeGazeManual={handleChangeGazeManual}
-            onSelectNerve={handleSelectNerve}
-            onSelectClinical={handleSelectClinical}
-          />
-        )}
+        {/* Inspector / Educational Module Container:
+            - On Desktop (lg+): Full-height right sidebar
+            - On Mobile (<lg): Non-overlapping bottom sheet (38vh when open, compact bar when collapsed) */}
+        <div
+          className={
+            rightOpen || isStudyModule
+              ? 'flex h-[38vh] w-full shrink-0 flex-col overflow-hidden sm:h-[40vh] lg:h-full lg:w-auto'
+              : 'flex w-full shrink-0 flex-col lg:h-full lg:w-auto'
+          }
+        >
+          {activeModule === 'quiz' ? (
+            <QuizModule
+              onHighlightStructure={(id) => setSelectedStructureId(id)}
+              onTriggerGaze={handleSelectGazePreset}
+              onClose={() => setActiveModule('atlas')}
+            />
+          ) : activeModule === 'flashcards' ? (
+            <FlashcardsModule
+              onSelectMuscleStructure={(id) => setSelectedStructureId(id)}
+              onClose={() => setActiveModule('atlas')}
+            />
+          ) : activeModule === 'labeling' ? (
+            <LabelingModule
+              currentIndex={labelIdx}
+              score={labelScore}
+              attempts={labelAttempts}
+              lastFeedback={labelFeedback}
+              onRestart={() => {
+                setLabelIdx(0);
+                setLabelScore(0);
+                setLabelAttempts(0);
+                setLabelFeedback(null);
+                setSelectedStructureId(null);
+              }}
+              onSkip={() => {
+                setLabelIdx((i) => i + 1);
+                setLabelFeedback(null);
+              }}
+              onClose={() => setActiveModule('atlas')}
+            />
+          ) : (
+            <RightInspectorPanel
+              open={rightOpen}
+              onToggleOpen={() => setRightOpen((o) => !o)}
+              activeModule={activeModule}
+              selectedStructureId={selectedStructureId}
+              selectedNerveGroup={selectedNerveGroup}
+              selectedNerveDivision={selectedNerveDivision}
+              targetGaze={constrainedTargetGaze}
+              activeGazePresetId={activeGazePresetId}
+              activeMotorMuscle={activeMotorMuscle}
+              clinicalCondition={clinicalCondition}
+              activations={activations}
+              overlays={overlays}
+              onSelectStructure={handleSelectStructure}
+              onIsolateStructure={handleIsolate}
+              onHideStructure={handleHide}
+              onShowAll={handleShowAll}
+              onResetModel={handleResetAll}
+              onUpdateOverlays={(patch) => setOverlays((o) => ({ ...o, ...patch }))}
+              onSelectGazePreset={handleSelectGazePreset}
+              onChangeGazeManual={handleChangeGazeManual}
+              onMotorPull={handleMotorPull}
+              onSelectNerve={handleSelectNerve}
+              onSelectClinical={handleSelectClinical}
+            />
+          )}
+        </div>
 
-        {/* References & Academic Documentation Overlay */}
+        {/* References & Academic Documentation Modal */}
         {activeModule === 'references' && (
           <ReferencesDrawer onClose={() => setActiveModule('atlas')} />
         )}
@@ -639,6 +672,30 @@ export default function App() {
         {/* Interactive User Guide Modal */}
         {guideOpen && <UserGuideModal onClose={() => setGuideOpen(false)} />}
       </main>
+
+      {/* Native-Style Mobile Bottom Tab Bar (<lg) */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="no-scrollbar z-30 flex shrink-0 items-center gap-1 overflow-x-auto border-t border-slate-200 bg-white px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
+      >
+        {ALL_NAV_TABS.map((id) => {
+          const active = activeModule === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleSelectModule(id)}
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold whitespace-nowrap transition-all ${
+                active
+                  ? 'bg-sky-600 text-white shadow-2xs'
+                  : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+              }`}
+            >
+              {MODULE_LABELS[lang][id]}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

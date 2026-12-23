@@ -1,25 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="45%" r="60%">
-      <stop offset="0%" stop-color="#13233b"/>
-      <stop offset="100%" stop-color="#0b111b"/>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#eef4fb"/>
+    </linearGradient>
+    <radialGradient id="scleraGrad" cx="42%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="72%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
     </radialGradient>
-    <radialGradient id="iris" cx="45%" cy="42%" r="55%">
+    <radialGradient id="irisGrad" cx="45%" cy="42%" r="56%">
       <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="65%" stop-color="#0284c7"/>
+      <stop offset="58%" stop-color="#0284c7"/>
       <stop offset="100%" stop-color="#0c4a6e"/>
     </radialGradient>
+    <linearGradient id="muscleV" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#be123c"/>
+      <stop offset="50%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+    <linearGradient id="muscleH" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#be123c"/>
+      <stop offset="50%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <!-- Stylized extraocular muscle arcs -->
-  <path d="M96 156 Q256 64 416 156" fill="none" stroke="#b93845" stroke-width="24" stroke-linecap="round" opacity="0.9"/>
-  <path d="M96 356 Q256 448 416 356" fill="none" stroke="#b93845" stroke-width="24" stroke-linecap="round" opacity="0.9"/>
-  <path d="M72 256 L142 256" stroke="#c84350" stroke-width="24" stroke-linecap="round"/>
-  <path d="M370 256 L440 256" stroke="#c84350" stroke-width="24" stroke-linecap="round"/>
-  <!-- Eyeball sclera -->
-  <circle cx="256" cy="256" r="126" fill="#eef4fa" stroke="#cbd5e1" stroke-width="8"/>
-  <!-- Iris & Pupil -->
-  <circle cx="256" cy="256" r="64" fill="url(#iris)"/>
-  <circle cx="256" cy="256" r="28" fill="#090e17"/>
-  <circle cx="238" cy="236" r="11" fill="#ffffff" opacity="0.88"/>
+
+  <!-- Crisp Light Medical Badge Background -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#cardBg)" stroke="#cbd5e1" stroke-width="10"/>
+
+  <!-- 4 Tapered Extraocular Rectus Muscle Ribbons + Pearly Tendons -->
+  <!-- Superior Rectus -->
+  <path d="M214 42 C226 88 222 118 212 146 L300 146 C290 118 286 88 298 42 Z" fill="url(#muscleV)"/>
+  <rect x="216" y="136" width="80" height="16" rx="6" fill="#e2e8f0"/>
+  <!-- Inferior Rectus -->
+  <path d="M212 366 C222 394 226 424 214 470 L298 470 C286 424 290 394 300 366 Z" fill="url(#muscleV)"/>
+  <rect x="216" y="360" width="80" height="16" rx="6" fill="#e2e8f0"/>
+  <!-- Lateral Rectus -->
+  <path d="M42 214 C88 226 118 222 146 212 L146 300 C118 290 88 286 42 298 Z" fill="url(#muscleH)"/>
+  <rect x="136" y="216" width="16" height="80" rx="6" fill="#e2e8f0"/>
+  <!-- Medial Rectus -->
+  <path d="M366 212 C394 222 424 226 470 214 L470 298 C424 286 394 290 366 300 Z" fill="url(#muscleH)"/>
+  <rect x="360" y="216" width="16" height="80" rx="6" fill="#e2e8f0"/>
+
+  <!-- Eyeball Sclera -->
+  <circle cx="256" cy="256" r="134" fill="url(#scleraGrad)" stroke="#94a3b8" stroke-width="6"/>
+
+  <!-- Spiral of Tillaux subtle diagnostic ring -->
+  <circle cx="256" cy="256" r="106" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="12 10" opacity="0.75"/>
+
+  <!-- Iris, Limbus & Pupil -->
+  <circle cx="256" cy="256" r="72" fill="url(#irisGrad)" stroke="#075985" stroke-width="5"/>
+  <circle cx="256" cy="256" r="52" fill="none" stroke="#7dd3fc" stroke-width="2.5" stroke-dasharray="4 6" opacity="0.55"/>
+  <circle cx="256" cy="256" r="31" fill="#0f172a"/>
+
+  <!-- Dual Corneal Specular Catchlights -->
+  <circle cx="234" cy="232" r="14" fill="#ffffff" opacity="0.95"/>
+  <circle cx="276" cy="274" r="6" fill="#ffffff" opacity="0.7"/>
 </svg>

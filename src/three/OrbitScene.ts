@@ -168,6 +168,7 @@ export class OrbitSceneController {
   private pointerDownPos = { x: 0, y: 0 };
   private raycaster = new THREE.Raycaster();
   private pointerNdc = new THREE.Vector2();
+  private resizeObserver: ResizeObserver | null = null;
 
   private currentGaze: GazeState = {
     yawDeg: 0,
@@ -203,15 +204,25 @@ export class OrbitSceneController {
     this.requestRender(true);
   }
 
+  private computeResponsiveFov(aspect: number): number {
+    // Keep full horizontal orbit (cornea -> muscles -> Annulus of Zinn) framed on narrow/portrait screens
+    if (aspect >= 1.32) return 36;
+    const baseHalfRad = THREE.MathUtils.degToRad(18);
+    const scaled = 2 * Math.atan((Math.tan(baseHalfRad) * 1.32) / Math.max(0.48, aspect));
+    return THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(scaled), 36, 64);
+  }
+
   private initRendererAndScene(): void {
     const w = Math.max(1, this.container.clientWidth || window.innerWidth);
     const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const aspect = w / h;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#0b111b');
-    this.scene.fog = new THREE.Fog('#0b111b', 16, 36);
+    // Clean Clinical Daylight Studio background so sclera shading, crimson muscles & nerves pop clearly
+    this.scene.background = new THREE.Color('#eaeff7');
+    this.scene.fog = new THREE.Fog('#eaeff7', 18, 42);
 
-    this.camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(this.computeResponsiveFov(aspect), aspect, 0.1, 80);
     const defaultCam = CAMERA_PRESETS.find((p) => p.id === 'oblique')!;
     this.camera.position.set(defaultCam.position.x, defaultCam.position.y, defaultCam.position.z);
 
@@ -222,7 +233,7 @@ export class OrbitSceneController {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.96;
+    this.renderer.toneMappingExposure = 0.94;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
@@ -241,12 +252,12 @@ export class OrbitSceneController {
     envScene.dispose();
     pmrem.dispose();
 
-    // Warm/cool 3-point medical studio lighting rig
-    const hemi = new THREE.HemisphereLight('#c4daf0', '#18202f', 0.62);
+    // Clinical daylight 3-point medical studio lighting rig
+    const hemi = new THREE.HemisphereLight('#ffffff', '#cbd5e1', 0.82);
     this.scene.add(hemi);
 
-    const key = new THREE.DirectionalLight('#fff1dc', 1.48);
-    key.position.set(4.5, 5.5, 6.2);
+    const key = new THREE.DirectionalLight('#fffaf2', 1.36);
+    key.position.set(4.5, 5.8, 6.2);
     if (!this.isSoftwareGl) {
       key.castShadow = true;
       key.shadow.mapSize.set(1024, 1024);
@@ -261,11 +272,11 @@ export class OrbitSceneController {
     }
     this.scene.add(key);
 
-    const fill = new THREE.DirectionalLight('#8ec5f0', 0.72);
+    const fill = new THREE.DirectionalLight('#bae6fd', 0.62);
     fill.position.set(-5.8, -1.2, 2.2);
     this.scene.add(fill);
 
-    const rim = new THREE.DirectionalLight('#d8e6f8', 0.95);
+    const rim = new THREE.DirectionalLight('#cbd5e1', 0.78);
     rim.position.set(-2.5, 3.8, -6.2);
     this.scene.add(rim);
 
@@ -323,9 +334,9 @@ export class OrbitSceneController {
     const floorRingGeo = new THREE.RingGeometry(2.6, 2.63, 72);
     floorRingGeo.rotateX(-Math.PI / 2);
     const floorRingMat = new THREE.MeshBasicMaterial({
-      color: '#1e2c42',
+      color: '#94a3b8',
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.42,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -334,9 +345,9 @@ export class OrbitSceneController {
     this.scene.add(floorRing);
 
     const crossMat = new THREE.LineBasicMaterial({
-      color: '#1e2f48',
+      color: '#94a3b8',
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.35,
     });
     const medLatGeo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(-2.35, -2.04, -0.75),
@@ -925,13 +936,13 @@ export class OrbitSceneController {
     this.scene.add(cn3InfGroup);
     this.nerveGroups.set('CN3_INF', cn3InfGroup);
 
-    // CN IV Trochlear Nerve (#38bdf8) -> enters OUTSIDE Annulus (superolaterally!), supplies SO
+    // CN IV Trochlear Nerve (#0284c7) -> enters OUTSIDE Annulus (superolaterally!), supplies SO
     const cn4Group = new THREE.Group();
     const cn4Mat = new THREE.MeshStandardMaterial({
-      color: '#38bdf8',
-      emissive: '#0c4a6e',
-      emissiveIntensity: 0.28,
-      roughness: 0.38,
+      color: '#0284c7',
+      emissive: '#075985',
+      emissiveIntensity: 0.18,
+      roughness: 0.36,
     });
     this.addNerveBranch(
       cn4Group,
@@ -950,13 +961,13 @@ export class OrbitSceneController {
     this.scene.add(cn4Group);
     this.nerveGroups.set('CN4', cn4Group);
 
-    // CN VI Abducens Nerve (#34d399) -> enters INSIDE Annulus, supplies LR medial surface
+    // CN VI Abducens Nerve (#059669) -> enters INSIDE Annulus, supplies LR medial surface
     const cn6Group = new THREE.Group();
     const cn6Mat = new THREE.MeshStandardMaterial({
-      color: '#34d399',
-      emissive: '#064e3b',
-      emissiveIntensity: 0.28,
-      roughness: 0.38,
+      color: '#059669',
+      emissive: '#065f46',
+      emissiveIntensity: 0.18,
+      roughness: 0.36,
     });
     this.addNerveBranch(
       cn6Group,
@@ -980,7 +991,7 @@ export class OrbitSceneController {
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p.x, p.y, p.z)));
     const tubeGeo = new THREE.TubeGeometry(curve, 64, 0.022, 8, false);
     const tubeMat = new THREE.MeshBasicMaterial({
-      color: '#fbbf24',
+      color: '#d97706',
       transparent: true,
       opacity: 0.95,
     });
@@ -995,8 +1006,8 @@ export class OrbitSceneController {
       { id: 'SR', angle: Math.PI / 2 },
     ];
     const dotGeo = new THREE.SphereGeometry(0.052, 12, 10);
-    const dotMat = new THREE.MeshBasicMaterial({ color: '#fde68a' });
-    const limbusMat = new THREE.LineBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.85 });
+    const dotMat = new THREE.MeshBasicMaterial({ color: '#b45309' });
+    const limbusMat = new THREE.LineBasicMaterial({ color: '#d97706', transparent: true, opacity: 0.9 });
 
     for (const r of recti) {
       const pIns = limbusArcToGlobePoint(SPIRAL_OF_TILLAUX_MM[r.id], r.angle, 0.036);
@@ -1458,7 +1469,7 @@ export class OrbitSceneController {
 
     _vecA.set(start.x, start.y, start.z);
     _vecB.set(pullToward.x - start.x, pullToward.y - start.y, pullToward.z - start.z).normalize();
-    const arrow = new THREE.ArrowHelper(_vecB, _vecA, 1.15, 0x38bdf8, 0.24, 0.14);
+    const arrow = new THREE.ArrowHelper(_vecB, _vecA, 1.18, 0x0284c7, 0.25, 0.15);
     this.actionVectorGroup.add(arrow);
   }
 
@@ -1528,6 +1539,10 @@ export class OrbitSceneController {
     canvas.addEventListener('pointermove', this.handlePointerMove);
     canvas.addEventListener('webglcontextlost', this.handleContextLost, false);
     window.addEventListener('resize', this.handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.container);
+    }
   }
 
   private handleContextLost = (e: Event): void => {
@@ -1541,7 +1556,9 @@ export class OrbitSceneController {
     if (this.disposed) return;
     const w = Math.max(1, this.container.clientWidth || window.innerWidth);
     const h = Math.max(1, this.container.clientHeight || window.innerHeight);
-    this.camera.aspect = w / h;
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    this.camera.fov = this.computeResponsiveFov(aspect);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.requestRender(false);
@@ -1573,7 +1590,8 @@ export class OrbitSceneController {
   private handlePointerUp = (e: PointerEvent): void => {
     const dx = e.clientX - this.pointerDownPos.x;
     const dy = e.clientY - this.pointerDownPos.y;
-    if (dx * dx + dy * dy > 25) return; // Ignore orbit drags
+    const maxDistSq = e.pointerType === 'touch' ? 225 : 36;
+    if (dx * dx + dy * dy > maxDistSq) return; // Ignore orbit drags
     this.updatePointerNdc(e);
     const hit = this.pickStructure();
     if (hit) {
@@ -1582,6 +1600,7 @@ export class OrbitSceneController {
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
+    if (e.pointerType === 'touch') return;
     const now = performance.now();
     if (now - this.lastRaycastMs < 55) return;
     this.lastRaycastMs = now;
@@ -1604,8 +1623,43 @@ export class OrbitSceneController {
 
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
-    if (w < 560) {
-      this.callbacks.onLabelsUpdate([]);
+
+    // On mobile / narrow viewports, only show a single clean pill for the selected structure to prevent clutter
+    if (w < 740) {
+      const sel = this.state.selectedStructureId;
+      if (!sel || !this.state.visibility[sel]) {
+        this.callbacks.onLabelsUpdate([]);
+        return;
+      }
+      const anchor = this.labelAnchors.get(sel);
+      if (!anchor) {
+        this.callbacks.onLabelsUpdate([]);
+        return;
+      }
+      _vecC.copy(anchor).project(this.camera);
+      if (_vecC.z < -1 || _vecC.z > 1) {
+        this.callbacks.onLabelsUpdate([]);
+        return;
+      }
+      const ax = ((_vecC.x + 1) * 0.5) * w;
+      const ay = ((-_vecC.y + 1) * 0.5) * h;
+      const info = STRUCTURES[sel];
+      const side: 'left' | 'right' = ax > w * 0.55 ? 'left' : 'right';
+      this.callbacks.onLabelsUpdate([
+        {
+          id: sel,
+          text: info.abbreviation
+            ? `${info.name.replace(/\s*\([^)]+\)/, '')} (${info.abbreviation})`
+            : info.name.replace(/\s*\([^)]+\)/, ''),
+          subtext: info.limbusDistanceMm ? `${info.limbusDistanceMm.toFixed(1)} mm from limbus` : undefined,
+          anchorX: ax,
+          anchorY: ay,
+          labelX: side === 'left' ? Math.max(175, ax - 18) : Math.min(w - 175, ax + 18),
+          labelY: THREE.MathUtils.clamp(ay - 24, 48, h - 72),
+          isSelected: true,
+          side,
+        },
+      ]);
       return;
     }
 
@@ -1622,6 +1676,7 @@ export class OrbitSceneController {
       'annulus_of_zinn',
     ];
 
+    const sidePad = Math.min(215, w * 0.28);
     const raw: LabelScreenPoint[] = [];
     for (const sid of candidateIds) {
       if (!this.state.visibility[sid]) continue;
@@ -1644,31 +1699,32 @@ export class OrbitSceneController {
         subtext: info.limbusDistanceMm ? `${info.limbusDistanceMm.toFixed(1)} mm from limbus` : undefined,
         anchorX: ax,
         anchorY: ay,
-        // Keep label boxes safely inside viewport horizontally (since left anchors right-align via translateX(-100%))
         labelX:
           side === 'left'
-            ? THREE.MathUtils.clamp(ax - 76, 178, w * 0.46)
-            : THREE.MathUtils.clamp(ax + 76, w * 0.54, w - 178),
+            ? THREE.MathUtils.clamp(ax - 72, sidePad, w * 0.45)
+            : THREE.MathUtils.clamp(ax + 72, w * 0.55, w - sidePad),
         labelY: ay,
         isSelected: sid === this.state.selectedStructureId,
         side,
       });
     }
 
-    // Simple vertical anti-overlap relaxation per side
+    // Anti-overlap vertical relaxation with 44px minimum spacing for 2-line bilingual pills
+    const topSafe = 58;
+    const bottomSafe = Math.max(topSafe + 80, h - 104);
+    const minGap = 44;
     const relax = (list: LabelScreenPoint[]) => {
       list.sort((a, b) => a.labelY - b.labelY);
-      const minGap = 32;
-      for (let i = 1; i < list.length; i++) {
-        const diff = list[i].labelY - list[i - 1].labelY;
-        if (diff < minGap) {
-          list[i].labelY += minGap - diff;
+      for (let i = 0; i < list.length; i++) {
+        list[i].labelY = Math.max(topSafe, list[i].labelY);
+        if (i > 0 && list[i].labelY - list[i - 1].labelY < minGap) {
+          list[i].labelY = list[i - 1].labelY + minGap;
         }
       }
       for (let i = list.length - 1; i >= 0; i--) {
-        list[i].labelY = THREE.MathUtils.clamp(list[i].labelY, 64, h - 110);
+        list[i].labelY = Math.min(bottomSafe, list[i].labelY);
         if (i < list.length - 1 && list[i + 1].labelY - list[i].labelY < minGap) {
-          list[i].labelY = Math.max(64, list[i + 1].labelY - minGap);
+          list[i].labelY = Math.max(topSafe, list[i + 1].labelY - minGap);
         }
       }
     };
@@ -1769,7 +1825,9 @@ export class OrbitSceneController {
         }
       }
 
-      this.controls.update();
+      if (this.controls.update()) {
+        keepAnimating = true;
+      }
       this.updateDynamicAnatomy(this.currentGaze, now);
       this.renderer.render(this.scene, this.camera);
       this.emitLabels(now);
@@ -1806,6 +1864,8 @@ export class OrbitSceneController {
     canvas.removeEventListener('pointermove', this.handlePointerMove);
     canvas.removeEventListener('webglcontextlost', this.handleContextLost);
     window.removeEventListener('resize', this.handleResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
 
     this.scene.traverse((obj) => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {

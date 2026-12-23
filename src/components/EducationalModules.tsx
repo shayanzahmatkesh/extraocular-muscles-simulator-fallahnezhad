@@ -4,14 +4,14 @@
  */
 
 import React, { useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react';
 import { DOCUMENTATION_LIBRARY } from '../anatomy/docsContent';
 import { REFERENCES } from '../anatomy/data';
 import { FLASHCARDS, LABELING_TARGETS, QUIZ_QUESTIONS } from '../anatomy/quizData';
 import type { GazePresetId, StructureId } from '../anatomy/types';
 import { useLanguage } from '../i18n/LanguageContext';
-import { ACADEMIC_CREDITS, MUSCLES_FA, t } from '../i18n/translations';
 import { LABELING_FA, QUIZ_FA } from '../i18n/studyTranslations';
+import { ACADEMIC_CREDITS, MUSCLES_FA, t } from '../i18n/translations';
 
 /* ==================== KNOWLEDGE ASSESSMENT (QUIZ) ==================== */
 interface QuizModuleProps {
@@ -30,16 +30,17 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
   const [answers, setAnswers] = useState<Record<string, number>>(() => {
     try {
       const saved = localStorage.getItem('eom_quiz_answers');
-      return saved ? JSON.parse(saved) : {};
+      return saved ? (JSON.parse(saved) as Record<string, number>) : {};
     } catch {
       return {};
     }
   });
 
   const q = QUIZ_QUESTIONS[index];
+  const qFa = QUIZ_FA[q.id];
   const chosen = answers[q.id];
   const isAnswered = chosen !== undefined;
-  const isCorrect = chosen === q.correctIndex;
+  const isCorrect = isAnswered && chosen === q.correctIndex;
 
   const totalAnswered = Object.keys(answers).length;
   const totalCorrect = QUIZ_QUESTIONS.filter((item) => answers[item.id] === item.correctIndex).length;
@@ -52,7 +53,7 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
     try {
       localStorage.setItem('eom_quiz_answers', JSON.stringify(next));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
     if (q.highlightStructure) onHighlightStructure(q.highlightStructure);
     if (q.targetGaze) onTriggerGaze(q.targetGaze);
@@ -68,17 +69,15 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
     }
   };
 
-  const qFa = QUIZ_FA[q.id];
-
   return (
-    <div className="glass-panel z-20 flex h-full w-full max-w-md shrink-0 flex-col border-slate-800 text-slate-200 ltr:border-l rtl:border-r">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+    <div className="z-20 flex h-full w-full flex-col border-slate-200 bg-white text-slate-800 lg:w-96 lg:shrink-0 ltr:lg:border-l rtl:lg:border-r max-lg:border-t">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-2.5">
         <div>
-          <h2 className="text-sm font-semibold text-white">{t(lang, 'quizTitle')}</h2>
-          <div className="text-[11px] text-slate-400">
+          <h2 className="text-xs font-bold text-slate-900 sm:text-sm">{t(lang, 'quizTitle')}</h2>
+          <div className="text-[11px] text-slate-500">
             {lang === 'fa'
               ? `امتیاز: ${totalCorrect} از ${totalAnswered} پاسخ (کل: ${QUIZ_QUESTIONS.length})`
-              : `Score: ${totalCorrect}/${totalAnswered} answered · ${QUIZ_QUESTIONS.length} total`}
+              : `Score: ${totalCorrect}/${totalAnswered} · ${QUIZ_QUESTIONS.length} questions`}
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -86,7 +85,7 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
             type="button"
             onClick={resetQuiz}
             title={t(lang, 'reset')}
-            className="rounded p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -94,16 +93,19 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t(lang, 'close')}
-            className="rounded p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
           >
-            <X className="h-4 w-4" />
+            <ChevronDown className="h-4 w-4 lg:hidden" />
+            <X className="hidden h-4 w-4 lg:block" />
           </button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4">
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <span>{lang === 'fa' && qFa ? qFa.category : q.category}</span>
+      <div className="flex-1 overflow-y-auto px-4 py-3">
+        <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-700">
+            {lang === 'fa' && qFa ? qFa.category : q.category}
+          </span>
           <span>
             {lang === 'fa'
               ? `سؤال ${index + 1} از ${QUIZ_QUESTIONS.length}`
@@ -111,23 +113,23 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
           </span>
         </div>
 
-        <p className="mt-2.5 text-sm font-medium leading-relaxed text-slate-100">
+        <p className="mt-2.5 text-xs font-semibold leading-relaxed text-slate-900 sm:text-sm">
           {lang === 'fa' && qFa ? qFa.prompt : q.prompt}
         </p>
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-3 space-y-2">
           {(lang === 'fa' && qFa ? qFa.options : q.options).map((opt, oi) => {
             const picked = chosen === oi;
             const correctOpt = oi === q.correctIndex;
             let cls =
-              'border-slate-700 bg-slate-900/60 text-slate-200 hover:border-sky-500/70';
+              'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-sky-400 hover:bg-sky-50/40';
             if (isAnswered) {
               if (correctOpt) {
-                cls = 'border-emerald-500 bg-emerald-500/15 text-emerald-100';
+                cls = 'border-emerald-500 bg-emerald-50 font-semibold text-emerald-950';
               } else if (picked) {
-                cls = 'border-rose-500 bg-rose-500/15 text-rose-100';
+                cls = 'border-rose-400 bg-rose-50 text-rose-950';
               } else {
-                cls = 'border-slate-800 bg-slate-900/30 text-slate-500';
+                cls = 'border-slate-200/70 bg-slate-50/40 text-slate-400';
               }
             }
             return (
@@ -135,33 +137,29 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
                 key={oi}
                 type="button"
                 onClick={() => chooseOption(oi)}
-                className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-start text-xs leading-snug transition-colors ${cls}`}
+                className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-start text-xs leading-snug transition-colors ${cls}`}
               >
-                <span className="font-mono-tabular mt-0.5 text-[11px] opacity-75">
+                <span className="font-mono-tabular mt-0.5 text-[11px] font-bold text-slate-400">
                   {String.fromCharCode(65 + oi)}.
                 </span>
                 <span className="flex-1">{opt}</span>
-                {isAnswered && correctOpt && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
-                {isAnswered && picked && !correctOpt && <X className="h-4 w-4 shrink-0 text-rose-400" />}
+                {isAnswered && correctOpt && <Check className="h-4 w-4 shrink-0 text-emerald-600" />}
+                {isAnswered && picked && !correctOpt && <X className="h-4 w-4 shrink-0 text-rose-600" />}
               </button>
             );
           })}
         </div>
 
         {isAnswered && (
-          <div className="mt-4 rounded-lg border border-slate-700 bg-[#141f31] p-3 text-xs leading-relaxed">
-            <div
-              className={`font-semibold ${
-                isCorrect ? 'text-emerald-300' : 'text-rose-300'
-              }`}
-            >
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed">
+            <div className={`font-bold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}`}>
               {lang === 'fa' ? (isCorrect ? 'پاسخ صحیح' : 'پاسخ نادرست') : isCorrect ? 'Correct' : 'Incorrect'}
             </div>
-            <p className="mt-1 text-slate-300">
+            <p className="mt-1 text-slate-700">
               {lang === 'fa' && qFa ? qFa.explanation : q.explanation}
             </p>
             {ref && (
-              <p className="mt-2 text-[10px] text-slate-500">
+              <p className="mt-1.5 text-[10px] text-slate-500">
                 {lang === 'fa' ? 'منبع: ' : 'Source: '}
                 {ref.citation}
               </p>
@@ -170,12 +168,12 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-800 px-4 py-3">
+      <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/60 px-4 py-2.5">
         <button
           type="button"
           onClick={() => setIndex((i) => Math.max(0, i - 1))}
           disabled={index === 0}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 disabled:opacity-35"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
         >
           <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
           {lang === 'fa' ? 'قبلی' : 'Previous'}
@@ -184,7 +182,7 @@ export const QuizModule: React.FC<QuizModuleProps> = ({
           type="button"
           onClick={() => setIndex((i) => Math.min(QUIZ_QUESTIONS.length - 1, i + 1))}
           disabled={index === QUIZ_QUESTIONS.length - 1}
-          className="inline-flex items-center gap-1 rounded-lg border border-sky-500/70 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-100 disabled:opacity-35"
+          className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-40"
         >
           {lang === 'fa' ? 'بعدی' : 'Next'}
           <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -228,11 +226,11 @@ export const FlashcardsModule: React.FC<FlashcardsModuleProps> = ({
   };
 
   return (
-    <div className="glass-panel z-20 flex h-full w-full max-w-md shrink-0 flex-col border-slate-800 text-slate-200 ltr:border-l rtl:border-r">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+    <div className="z-20 flex h-full w-full flex-col border-slate-200 bg-white text-slate-800 lg:w-96 lg:shrink-0 ltr:lg:border-l rtl:lg:border-r max-lg:border-t">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-2.5">
         <div>
-          <h2 className="text-sm font-semibold text-white">{t(lang, 'flashcardsTitle')}</h2>
-          <div className="text-[11px] text-slate-400">
+          <h2 className="text-xs font-bold text-slate-900 sm:text-sm">{t(lang, 'flashcardsTitle')}</h2>
+          <div className="text-[11px] text-slate-500">
             {lang === 'fa'
               ? `کارت ${idx + 1} از ${FLASHCARDS.length} · هر ۷ عضله خارج چشمی`
               : `Card ${idx + 1} of ${FLASHCARDS.length} · All 7 Extraocular Muscles`}
@@ -242,83 +240,80 @@ export const FlashcardsModule: React.FC<FlashcardsModuleProps> = ({
           type="button"
           onClick={onClose}
           aria-label={t(lang, 'close')}
-          className="rounded p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
         >
-          <X className="h-4 w-4" />
+          <ChevronDown className="h-4 w-4 lg:hidden" />
+          <X className="hidden h-4 w-4 lg:block" />
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col justify-center px-5 py-6">
+      <div className="flex flex-1 flex-col justify-center overflow-y-auto px-4 py-3">
         <button
           type="button"
           onClick={() => setFlipped((f) => !f)}
-          className="flex min-h-[280px] w-full flex-col justify-between rounded-xl border border-slate-700 bg-[#141f31] p-5 text-start transition-colors hover:border-sky-500/70"
+          className="flex min-h-[200px] w-full flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-start shadow-xs transition-all hover:border-sky-400 hover:bg-sky-50/30 sm:min-h-[250px]"
         >
           {!flipped ? (
             <>
-              <div className="text-[11px] text-sky-300">
-                {lang === 'fa' ? 'روی کارت · برای مشاهده پاسخ کلیک کنید' : 'Front · Click to reveal details'}
+              <div className="text-[11px] font-semibold text-sky-700">
+                {lang === 'fa' ? 'روی کارت · برای مشاهده پاسخ ضربه بزنید' : 'Front · Tap to reveal details'}
               </div>
-              <div className="my-auto text-center">
-                <div className="font-mono-tabular text-xs text-slate-400">
+              <div className="my-auto py-3 text-center">
+                <div className="inline-block rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 font-mono-tabular text-xs font-bold text-rose-700">
                   {card.muscleId}
                 </div>
-                <div className="mt-2 text-2xl font-semibold text-white">
+                <div className="mt-2 text-lg font-bold text-slate-900 sm:text-xl">
                   {lang === 'fa' ? MUSCLES_FA[card.muscleId].name : card.frontTitle}
                 </div>
-                <div className="mt-1 text-sm italic text-slate-400">
+                <div className="mt-1 text-xs italic text-slate-500">
                   {card.frontSubtitle}
                 </div>
               </div>
-              <div className="text-center text-[11px] text-slate-500">
+              <div className="text-center text-[11px] text-slate-400">
                 {lang === 'fa'
-                  ? 'مبدأ، اتصال، عملکرد و عصب‌دهی را به یاد بیاورید'
+                  ? 'مبدأ، اتصال، عملکرد و عصب‌دهی را مرور کنید'
                   : 'Recall origin, insertion, actions, and cranial nerve supply'}
               </div>
             </>
           ) : (
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between border-b border-slate-700 pb-2">
-                <span className="font-semibold text-white">
+            <div className="space-y-2 text-xs leading-relaxed">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                <span className="font-bold text-slate-900">
                   {lang === 'fa' ? MUSCLES_FA[card.muscleId].name : card.frontTitle}
                 </span>
-                <span className="text-[10px] text-sky-300">
-                  {lang === 'fa' ? 'برگرداندن کارت' : 'Click to flip back'}
+                <span className="text-[10px] font-semibold text-sky-700">
+                  {lang === 'fa' ? 'برگرداندن' : 'Flip back'}
                 </span>
               </div>
               <div>
-                <span className="font-semibold text-sky-300">{t(lang, 'origin')}: </span>
-                {lang === 'fa' ? MUSCLES_FA[card.muscleId].origin : card.origin}
+                <span className="font-bold text-sky-700">{t(lang, 'origin')}: </span>
+                <span className="text-slate-700">{lang === 'fa' ? MUSCLES_FA[card.muscleId].origin : card.origin}</span>
               </div>
               <div>
-                <span className="font-semibold text-rose-300">{t(lang, 'insertion')}: </span>
-                {lang === 'fa' ? MUSCLES_FA[card.muscleId].insertion : card.insertion}
+                <span className="font-bold text-rose-700">{t(lang, 'insertion')}: </span>
+                <span className="text-slate-700">{lang === 'fa' ? MUSCLES_FA[card.muscleId].insertion : card.insertion}</span>
               </div>
               <div>
-                <span className="font-semibold text-slate-200">{t(lang, 'primaryAction')}: </span>
-                {lang === 'fa' ? MUSCLES_FA[card.muscleId].primaryAction : card.actions}
+                <span className="font-bold text-slate-900">{t(lang, 'primaryAction')}: </span>
+                <span className="text-slate-700">{lang === 'fa' ? MUSCLES_FA[card.muscleId].primaryAction : card.actions}</span>
               </div>
               <div>
-                <span className="font-semibold text-emerald-300">{t(lang, 'innervation')}: </span>
-                {lang === 'fa' ? MUSCLES_FA[card.muscleId].innervation : card.innervation}
+                <span className="font-bold text-emerald-700">{t(lang, 'innervation')}: </span>
+                <span className="text-slate-700">{lang === 'fa' ? MUSCLES_FA[card.muscleId].innervation : card.innervation}</span>
               </div>
-              <div className="border-t border-slate-700 pt-2 text-amber-200/90">
+              <div className="border-t border-slate-200 pt-1.5 font-medium text-amber-800">
                 {lang === 'fa' ? MUSCLES_FA[card.muscleId].clinicalTest : card.keyFact}
-              </div>
-              <div className="text-slate-300">
-                <span className="font-semibold text-slate-200">{t(lang, 'surgicalNote')}: </span>
-                {lang === 'fa' ? MUSCLES_FA[card.muscleId].pearl : card.clinicalPearl}
               </div>
             </div>
           )}
         </button>
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-800 px-4 py-3">
+      <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/60 px-4 py-2.5">
         <button
           type="button"
           onClick={() => go((idx - 1 + FLASHCARDS.length) % FLASHCARDS.length)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
           {lang === 'fa' ? 'قبلی' : 'Prev'}
@@ -326,14 +321,14 @@ export const FlashcardsModule: React.FC<FlashcardsModuleProps> = ({
         <button
           type="button"
           onClick={() => setFlipped((f) => !f)}
-          className="rounded-lg border border-sky-500/60 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-100"
+          className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-100"
         >
           {lang === 'fa' ? (flipped ? 'روی کارت' : 'مشاهده پاسخ') : flipped ? 'Show Front' : 'Flip Card'}
         </button>
         <button
           type="button"
           onClick={() => go((idx + 1) % FLASHCARDS.length)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+          className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700"
         >
           {lang === 'fa' ? 'بعدی' : 'Next'}
           <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -369,11 +364,11 @@ export const LabelingModule: React.FC<LabelingModuleProps> = ({
   const targetFa = target ? LABELING_FA[target.id] : null;
 
   return (
-    <div className="glass-panel z-20 flex h-full w-80 shrink-0 flex-col border-slate-800 text-slate-200 ltr:border-l rtl:border-r">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+    <div className="z-20 flex h-full w-full flex-col border-slate-200 bg-white text-slate-800 lg:w-84 lg:shrink-0 ltr:lg:border-l rtl:lg:border-r max-lg:border-t">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-2.5">
         <div>
-          <h2 className="text-sm font-semibold text-white">{t(lang, 'labelingTitle')}</h2>
-          <div className="text-[11px] text-slate-400">
+          <h2 className="text-xs font-bold text-slate-900 sm:text-sm">{t(lang, 'labelingTitle')}</h2>
+          <div className="text-[11px] text-slate-500">
             {lang === 'fa'
               ? `امتیاز: ${score} از ${LABELING_TARGETS.length} · تلاش: ${attempts}`
               : `Score: ${score}/${LABELING_TARGETS.length} · Attempts: ${attempts}`}
@@ -383,19 +378,20 @@ export const LabelingModule: React.FC<LabelingModuleProps> = ({
           type="button"
           onClick={onClose}
           aria-label={t(lang, 'close')}
-          className="rounded p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
         >
-          <X className="h-4 w-4" />
+          <ChevronDown className="h-4 w-4 lg:hidden" />
+          <X className="hidden h-4 w-4 lg:block" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 text-xs">
+      <div className="flex-1 overflow-y-auto px-4 py-3 text-xs">
         {finished ? (
-          <div className="space-y-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4">
-            <h3 className="text-sm font-semibold text-emerald-200">
+          <div className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
+            <h3 className="text-sm font-bold text-emerald-900">
               {lang === 'fa' ? 'تمرین با موفقیت پایان یافت!' : 'Exercise Complete'}
             </h3>
-            <p className="text-slate-200">
+            <p className="text-slate-700">
               {lang === 'fa'
                 ? `امتیاز نهایی: ${score} از ${LABELING_TARGETS.length} (${attempts} کلیک)`
                 : `Final Score: ${score} / ${LABELING_TARGETS.length} (${attempts} total clicks)`}
@@ -403,28 +399,28 @@ export const LabelingModule: React.FC<LabelingModuleProps> = ({
             <button
               type="button"
               onClick={onRestart}
-              className="rounded-lg border border-sky-400 bg-sky-500/20 px-3 py-1.5 font-medium text-sky-100"
+              className="rounded-xl bg-sky-600 px-3.5 py-1.5 font-semibold text-white hover:bg-sky-700"
             >
-              {lang === 'fa' ? 'شروع مجدد تمرین' : 'Restart Labeling Exercise'}
+              {lang === 'fa' ? 'شروع مجدد تمرین' : 'Restart Exercise'}
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
-            <p className="text-slate-400">
+          <div className="space-y-2.5">
+            <p className="text-slate-600">
               {lang === 'fa'
-                ? 'برچسب‌های سه‌بعدی مخفی شده‌اند. مدل را بچرخانید و مستقیماً روی ساختار خواسته‌شده کلیک کنید.'
-                : 'All 3D callout labels are hidden. Rotate the Right Orbit and click the requested anatomical structure directly on the 3D model.'}
+                ? 'مدل سه‌بعدی بالا را بچرخانید و مستقیماً روی ساختار خواسته‌شده ضربه بزنید:'
+                : 'Rotate the 3D Orbit and tap/click the requested anatomical structure directly on the model:'}
             </p>
-            <div className="rounded-lg border border-sky-500/50 bg-[#142034] p-3.5">
-              <div className="text-[10px] text-sky-300">
+            <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+              <div className="text-[10px] font-bold text-sky-700">
                 {lang === 'fa'
                   ? `هدف ${currentIndex + 1} از ${LABELING_TARGETS.length}`
                   : `Target ${currentIndex + 1} of ${LABELING_TARGETS.length}`}
               </div>
-              <div className="mt-1 text-base font-semibold text-white">
+              <div className="mt-1 text-sm font-bold text-slate-900 sm:text-base">
                 {lang === 'fa' && targetFa ? targetFa.prompt : target!.prompt}
               </div>
-              <p className="mt-1.5 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-slate-600">
                 {lang === 'fa' ? 'راهنمایی: ' : 'Hint: '}
                 {lang === 'fa' && targetFa ? targetFa.hint : target!.hint}
               </p>
@@ -432,10 +428,10 @@ export const LabelingModule: React.FC<LabelingModuleProps> = ({
 
             {lastFeedback && (
               <div
-                className={`rounded-lg border p-3 text-xs ${
+                className={`rounded-xl border p-2.5 text-xs font-medium ${
                   lastFeedback.correct
-                    ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-100'
-                    : 'border-rose-500/60 bg-rose-500/15 text-rose-100'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                    : 'border-rose-300 bg-rose-50 text-rose-900'
                 }`}
               >
                 {lastFeedback.message}
@@ -446,16 +442,16 @@ export const LabelingModule: React.FC<LabelingModuleProps> = ({
               <button
                 type="button"
                 onClick={onSkip}
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-800/70 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+                className="flex-1 rounded-lg border border-slate-300 bg-slate-50 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
                 {lang === 'fa' ? 'رد کردن' : 'Skip Target'}
               </button>
               <button
                 type="button"
                 onClick={onRestart}
-                className="rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-500"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
               >
-                Restart
+                <RotateCcw className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -465,36 +461,39 @@ export const LabelingModule: React.FC<LabelingModuleProps> = ({
   );
 };
 
-/* ==================== REFERENCES & DOCUMENTATION READER ==================== */
+/* ==================== ACADEMIC DOCUMENTATION & REFERENCES MODAL ==================== */
 interface ReferencesModalProps {
   onClose: () => void;
 }
 
 function renderInlineNodes(text: string): React.ReactNode[] {
-  const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
-  return tokens.map((tok, i) => {
-    if (tok.startsWith('**') && tok.endsWith('**')) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
       return (
-        <strong key={i} className="font-semibold text-slate-100">
-          {tok.slice(2, -2)}
+        <strong key={idx} className="font-bold text-slate-900">
+          {part.slice(2, -2)}
         </strong>
       );
     }
-    if (tok.startsWith('*') && tok.endsWith('*')) {
+    if (part.startsWith('`') && part.endsWith('`')) {
       return (
-        <em key={i} className="italic text-slate-200">
-          {tok.slice(1, -1)}
-        </em>
-      );
-    }
-    if (tok.startsWith('`') && tok.endsWith('`')) {
-      return (
-        <code key={i} className="bg-slate-800 px-1 py-0.5 font-mono text-[11px] text-sky-200">
-          {tok.slice(1, -1)}
+        <code
+          key={idx}
+          className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono-tabular text-[11px] text-sky-800"
+        >
+          {part.slice(1, -1)}
         </code>
       );
     }
-    return <React.Fragment key={i}>{tok}</React.Fragment>;
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return (
+        <em key={idx} className="italic text-slate-600">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
   });
 }
 
@@ -503,39 +502,37 @@ function renderSimpleMarkdown(md: string): React.ReactNode {
   return lines.map((line, i) => {
     const trimmed = line.trim();
     if (!trimmed) return <div key={i} className="h-2" />;
-    if (trimmed.startsWith('## ')) {
-      return (
-        <h3 key={i} className="mt-4 mb-2 text-base font-semibold text-white">
-          {trimmed.slice(3)}
-        </h3>
-      );
-    }
     if (trimmed.startsWith('### ')) {
       return (
-        <h4 key={i} className="mt-3 mb-1.5 text-xs font-semibold tracking-wide text-sky-300">
-          {trimmed.slice(4)}
+        <h4 key={i} className="mt-3 text-xs font-bold text-slate-900">
+          {renderInlineNodes(trimmed.slice(4))}
         </h4>
       );
     }
-    if (trimmed.startsWith('- ') || /^\d+\.\s/.test(trimmed)) {
-      const content = trimmed.replace(/^-\s*/, '').replace(/^\d+\.\s*/, '');
+    if (trimmed.startsWith('## ')) {
       return (
-        <div key={i} className="ml-4 flex gap-2 text-xs leading-relaxed text-slate-300">
-          <span className="text-slate-500">•</span>
-          <span>{renderInlineNodes(content)}</span>
+        <h3 key={i} className="mt-4 border-b border-slate-200 pb-1 text-sm font-bold text-slate-900">
+          {renderInlineNodes(trimmed.slice(3))}
+        </h3>
+      );
+    }
+    if (trimmed.startsWith('# ')) {
+      return (
+        <h2 key={i} className="mt-2 text-base font-bold text-slate-900">
+          {renderInlineNodes(trimmed.slice(2))}
+        </h2>
+      );
+    }
+    if (trimmed.startsWith('- ')) {
+      return (
+        <div key={i} className="flex gap-2 ps-2 text-xs leading-relaxed text-slate-700">
+          <span className="text-sky-600">•</span>
+          <span>{renderInlineNodes(trimmed.slice(2))}</span>
         </div>
       );
     }
-    if (trimmed.startsWith('|')) {
-      return (
-        <div key={i} className="font-mono-tabular text-[11px] text-slate-300">
-          {trimmed}
-        </div>
-      );
-    }
-    if (trimmed.startsWith('```')) return null;
     return (
-      <p key={i} className="text-xs leading-relaxed text-slate-300">
+      <p key={i} className="text-xs leading-relaxed text-slate-700">
         {renderInlineNodes(trimmed)}
       </p>
     );
@@ -549,14 +546,20 @@ export const ReferencesDrawer: React.FC<ReferencesModalProps> = ({ onClose }) =>
   const doc = DOCUMENTATION_LIBRARY.find((d) => d.id === docId)!;
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#060a12]/80 p-4 backdrop-blur-sm">
-      <div className="flex h-[84vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-slate-700 bg-[#101724] shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-3.5">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 backdrop-blur-xs sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-bold text-slate-900">
               {t(lang, 'referencesTitle')}
             </h2>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
               {credits.bannerText}
             </p>
           </div>
@@ -564,41 +567,41 @@ export const ReferencesDrawer: React.FC<ReferencesModalProps> = ({ onClose }) =>
             type="button"
             onClick={onClose}
             aria-label={t(lang, 'close')}
-            className="rounded-lg border border-slate-700 bg-slate-800/70 p-1.5 text-slate-300 hover:border-sky-500 hover:text-white"
+            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <nav className="w-full shrink-0 border-b border-slate-800 bg-[#0d1421] p-2 md:w-64 md:overflow-y-auto md:border-r md:border-b-0">
+          <nav className="no-scrollbar flex w-full shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50/70 p-2 md:w-64 md:flex-col md:overflow-y-auto md:border-b-0 ltr:md:border-r rtl:md:border-l">
             {DOCUMENTATION_LIBRARY.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setDocId(item.id)}
-                className={`mb-1 block w-full border px-3 py-2 text-left transition-colors ${
+                className={`shrink-0 rounded-xl border px-3 py-2 text-start transition-colors md:w-full ${
                   item.id === docId
-                    ? 'border-sky-500/60 bg-sky-500/15 text-sky-100'
-                    : 'border-transparent text-slate-300 hover:bg-slate-800/60'
+                    ? 'border-sky-300 bg-sky-50 font-semibold text-sky-900'
+                    : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                <div className="text-xs font-medium">{item.title}</div>
-                <div className="font-mono-tabular text-[10px] text-slate-500">
+                <div className="text-xs">{item.title}</div>
+                <div className="hidden font-mono-tabular text-[10px] text-slate-400 md:block">
                   {item.filename}
                 </div>
               </button>
             ))}
           </nav>
 
-          <article className="flex-1 overflow-y-auto px-6 py-5">
+          <article className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5" dir="ltr">
             <div className="max-w-3xl">
-              <div className="font-mono-tabular text-[11px] text-sky-400">
+              <div className="font-mono-tabular text-[11px] font-semibold text-sky-600">
                 {doc.filename}
               </div>
-              <h2 className="mt-1 text-xl font-semibold text-white">{doc.title}</h2>
-              <p className="mt-1 text-xs text-slate-400">{doc.summary}</p>
-              <div className="mt-4 space-y-1.5 border-t border-slate-800 pt-3">
+              <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">{doc.title}</h2>
+              <p className="mt-1 text-xs text-slate-500">{doc.summary}</p>
+              <div className="mt-4 space-y-1.5 border-t border-slate-200 pt-3">
                 {renderSimpleMarkdown(doc.bodyMarkdown)}
               </div>
             </div>

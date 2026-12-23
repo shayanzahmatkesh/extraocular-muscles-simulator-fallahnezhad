@@ -122,10 +122,11 @@ jobs:
           npm ci
           npm run build
 
-      - name: Package Android APK with Capacitor
+      - name: Package Android APK with Capacitor & Custom Launcher Icon
         run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           npx cap add android
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#F8FAFC' --iconBackgroundColorDark '#F8FAFC' --splashBackgroundColor '#F8FAFC' --splashBackgroundColorDark '#F8FAFC'
           npx cap sync android
           cd android
           chmod +x gradlew
