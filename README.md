@@ -84,26 +84,3 @@ All platform installers are built automatically via GitHub Actions and published
 - **قابل اجرا روی تمام دستگاه‌ها:** نسخه نصبی **ویندوز**، **لینوکس**، **اندروید (APK)** و نسخه تحت وب/تبلت (**GitHub Pages / PWA**).
 
 </div>
-
----
-
-## Local Development
-
-```bash
-# Install dependencies
-bun install   # or: npm install
-
-# Start local dev server (http://localhost:3000)
-bun run dev   # or: npm run dev
-
-# Run TypeScript check, unit tests & production build
-bun run lint
-bun test
-bun run build
-```
-
-## Automated Publishing on GitHub
-
-1. Push this repository to `https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad` (`main` branch).
-2. In GitHub repository **Settings → Pages**, set **Source** to **GitHub Actions** (the live web/tablet app deploys automatically).
-3. Create & push a release tag (`git tag v1.0.0 && git push origin v1.0.0`) or run the **Build & Release** workflow manually from the **Actions** tab to generate and publish downloadable **Windows (`.exe`/`.msi`)**, **Linux (`.AppImage`/`.deb`)**, and **Android (`.apk`)** files automatically.
