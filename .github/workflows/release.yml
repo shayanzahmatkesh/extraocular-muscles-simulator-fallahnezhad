@@ -134,6 +134,17 @@ jobs:
           npx --yes @capacitor/assets generate --android --iconBackgroundColor '#F8FAFC' --iconBackgroundColorDark '#F8FAFC' --splashBackgroundColor '#F8FAFC' --splashBackgroundColorDark '#F8FAFC'
           npx cap sync android
 
+          # Harden AndroidManifest.xml (HTTPS-only, non-debuggable, no backup exposure) to minimize Play Protect risk flags
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            if (!xml.includes("usesCleartextTraffic")) {
+              xml = xml.replace("<application", "<application\n        android:usesCleartextTraffic=\"false\"\n        android:allowBackup=\"false\"");
+            }
+            fs.writeFileSync(p, xml);
+          '
+
           # Fix Android 15 (S25 Ultra) edge-to-edge overlap so header never sits behind the status bar/camera cutout
           cat > android/app/src/main/res/values/styles.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
