@@ -7,7 +7,7 @@
     <strong>Interactive 3D Anatomical Atlas &amp; Biomechanical Simulator of the Human Extraocular Muscles, Cranial Nerves (CN III, IV, VI), and Eye Movements</strong>
   </p>
 
-  <p><em>Bilingual: English (LTR) &amp; Persian / فارسی (RTL)</em></p>
+  <p><em>Bilingual Interface: English (LTR) &amp; Persian (RTL)</em></p>
 
   <p>
     <a href="https://shayanzahmatkesh.github.io/extraocular-muscles-simulator-fallahnezhad/">
@@ -56,7 +56,7 @@ All platform installers are built automatically via GitHub Actions and published
    - Simulates **CN III Palsy** (*down-and-out + ptosis*), **CN IV Palsy** (*hypertropia + extorsion*), **CN VI Palsy** (*esotropia + abduction deficit*), Brown Syndrome, Esotropia, and Exotropia.
 
 5. **Bilingual (English & Persian) + Study Tools**
-   - Instant EN / فارسی toggle with full RTL layout, Vazirmatn typography, interactive 10-question Quiz, 7 High-Yield Flashcards, 3D Structure Labeling Exercise, and Quick User Guide.
+   - Instant English / Persian toggle with full RTL layout, Vazirmatn typography, interactive 10-question Quiz, 7 High-Yield Flashcards, 3D Structure Labeling Exercise, and Quick User Guide.
 
 ## Scientific References
 
@@ -64,26 +64,3 @@ All platform installers are built automatically via GitHub Actions and published
 - **Demer JL.** *The Orbital Pulley System: A Revolution in Concepts of Orbital Anatomy.* Annals of the New York Academy of Sciences (2002); *Compartmentalization of Extraocular Muscle Function*, Eye (2015).
 - **Leigh RJ, Zee DS.** *The Neurology of Eye Movements*, 5th Edition. Oxford University Press (2015).
 - **Joyce C, Le PH, Peterson DC.** *Neuroanatomy, Cranial Nerve 3 (Oculomotor).* StatPearls Publishing (2023).
-
-<hr />
-
-<div dir="rtl" align="right">
-
-## معرفی پروژه (نسخه فارسی)
-
-**اطلس و شبیه‌ساز سه‌بعدی عضلات خارج چشمی و حرکات چشم** یک ابزار آموزشی تعاملی برای دانشجویان پزشکی و علوم تشریحی است تا به‌جای حفظ کردن تصاویر دوبعدی، عملکرد اولیه، ثانویه و ثالثیه هر ۷ عضله خارج چشمی، مسیر اعصاب مغزی (`CN III, IV, VI`)، مارپیچ تیلو، آزمون بالینی `H` و فلج‌های عصبی را به‌صورت عملی و سه‌بعدی روی **کامپیوتر، تبلت و گوشی** تمرین کنند.
-
-<ul>
-  <li><strong>تهیه‌کننده:</strong> شایان زحمت‌کش</li>
-  <li><strong>استاد راهنما:</strong> دکتر سمیه فلاح نژاد، دانشگاه علوم پزشکی سمنان</li>
-</ul>
-
-### امکانات نسخه جدید
-
-<ul>
-  <li><strong>شبیه‌ساز مولاژ موتوری (کشش تک‌عضله):</strong> با انتخاب هر عضله، کشش منفرد آن همراه با بردار نیروی سه‌بعدی و تفکیک حرکات اولیه، ثانویه و ثالثیه نمایش داده می‌شود.</li>
-  <li><strong>پشتیبانی کامل دوزبانه:</strong> فارسی (راست‌به‌چپ با فونت وزیرمتن) و انگلیسی.</li>
-  <li><strong>قابل اجرا روی تمام دستگاه‌ها:</strong> نسخه نصبی <strong>ویندوز</strong>، <strong>لینوکس</strong>، <strong>اندروید (APK)</strong> و نسخه تحت وب/تبلت (<strong>GitHub Pages / PWA</strong>).</li>
-</ul>
-
-</div>
