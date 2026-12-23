@@ -134,6 +134,35 @@ jobs:
           npx --yes @capacitor/assets generate --android --iconBackgroundColor '#F8FAFC' --iconBackgroundColorDark '#F8FAFC' --splashBackgroundColor '#F8FAFC' --splashBackgroundColorDark '#F8FAFC'
           npx cap sync android
 
+          # Fix Android 15 (S25 Ultra) edge-to-edge overlap so header never sits behind the status bar/camera cutout
+          cat > android/app/src/main/res/values/styles.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+                  <item name="colorPrimary">#0284c7</item>
+                  <item name="colorPrimaryDark">#f8fafc</item>
+                  <item name="colorAccent">#0284c7</item>
+              </style>
+              <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:background">@null</item>
+                  <item name="android:fitsSystemWindows">true</item>
+                  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+                  <item name="android:statusBarColor">#ffffff</item>
+                  <item name="android:navigationBarColor">#ffffff</item>
+                  <item name="android:windowLightStatusBar">true</item>
+              </style>
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+                  <item name="android:background">@drawable/splash</item>
+                  <item name="android:fitsSystemWindows">true</item>
+                  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+                  <item name="android:statusBarColor">#f8fafc</item>
+                  <item name="android:windowLightStatusBar">true</item>
+              </style>
+          </resources>
+          EOF
+
           # Prepare Release Keystore (uses repository secret if provided, otherwise creates a clean release RSA-2048 keystore)
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > android/release-keystore.jks

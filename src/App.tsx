@@ -400,8 +400,8 @@ export default function App() {
       data-module={activeModule}
       data-clinical={clinicalCondition}
     >
-      {/* Clean Minimal Clinical Light Header */}
-      <header className="z-30 flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 py-1.5 sm:px-4">
+      {/* Clean Minimal Clinical Light Header (with safe-area-inset-top for mobile notches/status bars) */}
+      <header className="z-30 flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:px-4">
         {/* Brand & Always-Visible Concise Academic Credits */}
         <div className="flex min-w-0 items-center gap-2">
           <img
@@ -483,12 +483,12 @@ export default function App() {
             <span className="hidden md:inline">{t(lang, 'creditsBtn')}</span>
           </button>
 
-          {/* Bilingual EN / فارسی Toggle */}
+          {/* Bilingual EN / فارسی Toggle (generous touch target for mobile) */}
           <button
             type="button"
             onClick={toggleLang}
             title={lang === 'en' ? 'تغییر به فارسی' : 'Switch to English'}
-            className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-100"
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-100"
           >
             <Languages className="h-3.5 w-3.5" />
             <span>{lang === 'en' ? 'فارسی' : 'EN'}</span>
