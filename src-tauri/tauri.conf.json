@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Extraocular Muscles Simulator",
+  "version": "1.0.0",
+  "identifier": "ir.semums.extraocular.simulator",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:3000",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Extraocular Muscles & Eye Movement — 3D Simulator",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 900,
+        "minHeight": 600,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Education",
+    "shortDescription": "Interactive 3D anatomical atlas and biomechanical simulator of the human extraocular muscles.",
+    "longDescription": "Interactive 3D anatomical atlas and biomechanical simulator of the extraocular muscles, cranial nerves (CN III, IV, VI), and gaze mechanics. Prepared by Shayan Zahmatkesh; supervised by Dr. Somaye Fallahnezhad, Semnan University of Medical Sciences."
+  }
+}

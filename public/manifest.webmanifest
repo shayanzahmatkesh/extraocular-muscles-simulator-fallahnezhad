@@ -1,0 +1,18 @@
+{
+  "name": "Extraocular Muscles & Eye Movement 3D Simulator",
+  "short_name": "Eye Muscles 3D",
+  "description": "Interactive 3D anatomical atlas and biomechanical simulator of the human extraocular muscles, cranial nerves, and eye movements. Prepared by Shayan Zahmatkesh; supervised by Dr. Somaye Fallahnezhad, Semnan University of Medical Sciences.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b111b",
+  "theme_color": "#0b111b",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

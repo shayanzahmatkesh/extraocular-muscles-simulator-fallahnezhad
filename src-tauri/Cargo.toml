@@ -1,0 +1,12 @@
+[package]
+name = "extraocular-muscles-atlas"
+version = "1.0.0"
+description = "Interactive 3D Anatomical Atlas and Functional Simulator of the Human Extraocular Muscles"
+authors = ["Shayan Zahmatkesh"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+android/
+ios/
+src-tauri/target/
+.aistudio/
+*.apk
+.DS_Store
+*.log
+.env*
+!.env.example
