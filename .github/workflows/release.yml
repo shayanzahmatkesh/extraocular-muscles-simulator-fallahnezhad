@@ -134,18 +134,25 @@ jobs:
           npx --yes @capacitor/assets generate --android --iconBackgroundColor '#F8FAFC' --iconBackgroundColorDark '#F8FAFC' --splashBackgroundColor '#F8FAFC' --splashBackgroundColorDark '#F8FAFC'
           npx cap sync android
 
-          # Harden AndroidManifest.xml (HTTPS-only, non-debuggable, no backup exposure) to minimize Play Protect risk flags
+          # Harden AndroidManifest.xml safely (avoid duplicate attributes!)
           node -e '
             const fs = require("fs");
             const p = "android/app/src/main/AndroidManifest.xml";
             let xml = fs.readFileSync(p, "utf8");
-            if (!xml.includes("usesCleartextTraffic")) {
-              xml = xml.replace("<application", "<application\n        android:usesCleartextTraffic=\"false\"\n        android:allowBackup=\"false\"");
+            if (/android:allowBackup="[^"]*"/.test(xml)) {
+              xml = xml.replace(/android:allowBackup="[^"]*"/, "android:allowBackup=\"false\"");
+            } else {
+              xml = xml.replace("<application", "<application\n        android:allowBackup=\"false\"");
+            }
+            if (/android:usesCleartextTraffic="[^"]*"/.test(xml)) {
+              xml = xml.replace(/android:usesCleartextTraffic="[^"]*"/, "android:usesCleartextTraffic=\"false\"");
+            } else {
+              xml = xml.replace("<application", "<application\n        android:usesCleartextTraffic=\"false\"");
             }
             fs.writeFileSync(p, xml);
           '
 
-          # Fix Android 15 (S25 Ultra) edge-to-edge overlap so header never sits behind the status bar/camera cutout
+          # Fix Android status bar & Android 15 (S25 Ultra) edge-to-edge overlap cleanly
           cat > android/app/src/main/res/values/styles.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -159,7 +166,6 @@ jobs:
                   <item name="windowNoTitle">true</item>
                   <item name="android:background">@null</item>
                   <item name="android:fitsSystemWindows">true</item>
-                  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
                   <item name="android:statusBarColor">#ffffff</item>
                   <item name="android:navigationBarColor">#ffffff</item>
                   <item name="android:windowLightStatusBar">true</item>
@@ -167,8 +173,24 @@ jobs:
               <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
                   <item name="android:background">@drawable/splash</item>
                   <item name="android:fitsSystemWindows">true</item>
-                  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
                   <item name="android:statusBarColor">#f8fafc</item>
+                  <item name="android:windowLightStatusBar">true</item>
+              </style>
+          </resources>
+          EOF
+
+          mkdir -p android/app/src/main/res/values-v35
+          cat > android/app/src/main/res/values-v35/styles.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:background">@null</item>
+                  <item name="android:fitsSystemWindows">true</item>
+                  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+                  <item name="android:statusBarColor">#ffffff</item>
+                  <item name="android:navigationBarColor">#ffffff</item>
                   <item name="android:windowLightStatusBar">true</item>
               </style>
           </resources>
