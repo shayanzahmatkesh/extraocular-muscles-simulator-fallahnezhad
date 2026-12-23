@@ -122,20 +122,71 @@ jobs:
           npm ci
           npm run build
 
-      - name: Package Android APK with Capacitor & Custom Launcher Icon
+      - name: Package Signed Release Android APK & AAB (Non-Debuggable)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           npm install --no-save @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           npx cap add android
           npx --yes @capacitor/assets generate --android --iconBackgroundColor '#F8FAFC' --iconBackgroundColorDark '#F8FAFC' --splashBackgroundColor '#F8FAFC' --splashBackgroundColorDark '#F8FAFC'
           npx cap sync android
+
+          # Prepare Release Keystore (uses repository secret if provided, otherwise creates a clean release RSA-2048 keystore)
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/release-keystore.jks
+            KS_PASS="$KEYSTORE_PASSWORD"
+            K_ALIAS="${KEY_ALIAS:-release}"
+            K_PASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          else
+            KS_PASS="semums-eom-release-2026"
+            K_ALIAS="eomrelease"
+            K_PASS="$KS_PASS"
+            keytool -genkeypair -v \
+              -keystore android/release-keystore.jks \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$K_ALIAS" \
+              -storepass "$KS_PASS" -keypass "$K_PASS" \
+              -dname "CN=Shayan Zahmatkesh, OU=Anatomical Sciences, O=Semnan University of Medical Sciences, L=Semnan, C=IR"
+          fi
+
+          # Build true non-debuggable Release APK (assembleRelease) + Play Store AAB (bundleRelease)
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../Extraocular-Muscles-Simulator-Android.apk
+          ./gradlew assembleRelease bundleRelease
 
-      - name: Upload Android APK to GitHub Release
+          # Align & sign Release APK with APK Signature Scheme v2/v3 (Android 15 / S25 Ultra compatible)
+          BUILD_TOOLS=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
+          "${BUILD_TOOLS}/zipalign" -v -p 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          "${BUILD_TOOLS}/apksigner" sign \
+            --ks release-keystore.jks \
+            --ks-key-alias "$K_ALIAS" \
+            --ks-pass "pass:${KS_PASS}" \
+            --key-pass "pass:${K_PASS}" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out ../Extraocular-Muscles-Simulator-Android.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          "${BUILD_TOOLS}/apksigner" verify --verbose ../Extraocular-Muscles-Simulator-Android.apk
+
+          # Sign AAB for direct Google Play Console upload if desired
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore release-keystore.jks \
+            -storepass "$KS_PASS" -keypass "$K_PASS" \
+            app/build/outputs/bundle/release/app-release.aab "$K_ALIAS"
+          cp app/build/outputs/bundle/release/app-release.aab ../Extraocular-Muscles-Simulator-PlayStore.aab
+
+      - name: Upload Signed Android APK & AAB to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare-release.outputs.tag }}
         run: |
-          gh release upload "$TAG" Extraocular-Muscles-Simulator-Android.apk --repo "${{ github.repository }}" --clobber
+          gh release upload "$TAG" \
+            Extraocular-Muscles-Simulator-Android.apk \
+            Extraocular-Muscles-Simulator-PlayStore.aab \
+            --repo "${{ github.repository }}" --clobber
