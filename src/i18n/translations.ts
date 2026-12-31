@@ -105,6 +105,7 @@ export const UI_STRINGS: Record<Language, Record<string, string>> = {
     quizTitle: 'Anatomy & Clinical Quiz',
     flashcardsTitle: 'High-Yield Flashcards',
     labelingTitle: '3D Structure Identification',
+    videosTitle: 'YouTube Video Lectures',
     referencesTitle: 'Academic Credits, References & Documentation',
     close: 'Close',
     quickStartTitle: 'Quick User Guide',
@@ -182,6 +183,7 @@ export const UI_STRINGS: Record<Language, Record<string, string>> = {
     quizTitle: 'آزمون آناتومی و بالینی',
     flashcardsTitle: 'فلش‌کارت‌های مرور سریع',
     labelingTitle: 'شناسایی ساختار روی مدل سه‌بعدی',
+    videosTitle: 'ویدیوهای آموزشی یوتیوب',
     referencesTitle: 'اطلاعات علمی، استاد راهنما و منابع',
     close: 'بستن',
     quickStartTitle: 'راهنمای سریع استفاده از اطلس',
@@ -201,6 +203,7 @@ export const MODULE_LABELS: Record<Language, Record<ModuleId, string>> = {
     quiz: 'Quiz',
     flashcards: 'Flashcards',
     labeling: '3D Labeling',
+    videos: 'Videos',
     references: 'Credits & Docs',
   },
   fa: {
@@ -211,6 +214,7 @@ export const MODULE_LABELS: Record<Language, Record<ModuleId, string>> = {
     quiz: 'آزمون',
     flashcards: 'فلش‌کارت',
     labeling: 'تمرین شناسایی',
+    videos: 'ویدیوها',
     references: 'منابع و اعتبار',
   },
 };

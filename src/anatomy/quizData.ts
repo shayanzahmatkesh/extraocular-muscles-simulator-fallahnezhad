@@ -286,3 +286,48 @@ export const LABELING_TARGETS: LabelingTarget[] = [
   { id: 'annulus_of_zinn', prompt: 'Annulus of Zinn', hint: 'Fibrous common tendinous ring at the orbital apex.' },
   { id: 'optic_nerve', prompt: 'Optic Nerve (CN II)', hint: 'Posterior sensory nerve exiting slightly nasal to the pole.' },
 ];
+
+export interface YoutubeVideoItem {
+  id: string;
+  titleEn: string;
+  titleFa: string;
+  author: string;
+  descEn: string;
+  descFa: string;
+}
+
+/** Curated YouTube lectures (verified video IDs, checked 2026-12-31). */
+export const YOUTUBE_VIDEOS: YoutubeVideoItem[] = [
+  {
+    id: '19mYAwB-Iqk',
+    titleEn: 'Extraocular Muscles | Head & Neck Anatomy',
+    titleFa: 'عضلات خارج چشمی | آناتومی سر و گردن',
+    author: 'YouTube',
+    descEn: 'All seven extraocular muscles: origins, insertions, actions and the LR6 SO4 R3 innervation rule.',
+    descFa: 'هر هفت عضلهٔ خارج چشمی: مبدأ، اتصال، عملکرد و قاعدهٔ عصب‌دهی LR6 SO4 R3.',
+  },
+  {
+    id: 'PpSOteaxvso',
+    titleEn: '2-Minute Neuroscience: Oculomotor Nerve (Cranial Nerve III)',
+    titleFa: 'عصب حرکتی چشم (زوج سوم مغزی) در دو دقیقه',
+    author: 'Neuroscientifically Challenged',
+    descEn: 'CN III supply to MR, SR, IR, IO and LPS, plus what a CN III lesion looks like.',
+    descFa: 'عصب‌دهی زوج سوم به چهار عضله و بالا برندهٔ پلک، و نشانه‌های آسیب آن.',
+  },
+  {
+    id: 'RTpuX4ZeXD8',
+    titleEn: '2-Minute Neuroscience: Trochlear Nerve (Cranial Nerve IV)',
+    titleFa: 'عصب قرقره‌ای (زوج چهارم مغزی) در دو دقیقه',
+    author: 'Neuroscientifically Challenged',
+    descEn: 'CN IV and the superior oblique: intorsion, depression in adduction, and palsy signs.',
+    descFa: 'زوج چهارم و عضلهٔ مایل فوقانی: چرخش داخلی، پایین‌آوردن در اداکشن و نشانه‌های فلج.',
+  },
+  {
+    id: 'jZD_--i9vBM',
+    titleEn: 'Cranial Nerves: Basic Anatomy, Functions, Effects of Damage, and Clinical Tests',
+    titleFa: 'اعصاب مغزی: آناتومی، عملکرد، آسیب و تست‌های بالینی',
+    author: 'Alila Medical Media',
+    descEn: 'Animated overview of CN III, IV and VI with their clinical tests.',
+    descFa: 'مرور انیمیشنی زوج‌های سوم، چهارم و ششم همراه با تست‌های بالینی آن‌ها.',
+  },
+];

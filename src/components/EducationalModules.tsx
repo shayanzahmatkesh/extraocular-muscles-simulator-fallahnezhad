@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react';
 import { DOCUMENTATION_LIBRARY } from '../anatomy/docsContent';
 import { REFERENCES } from '../anatomy/data';
-import { FLASHCARDS, LABELING_TARGETS, QUIZ_QUESTIONS } from '../anatomy/quizData';
+import { FLASHCARDS, LABELING_TARGETS, QUIZ_QUESTIONS, YOUTUBE_VIDEOS } from '../anatomy/quizData';
 import type { GazePresetId, StructureId } from '../anatomy/types';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LABELING_FA, QUIZ_FA } from '../i18n/studyTranslations';
@@ -213,15 +213,45 @@ export const FlashcardsModule: React.FC<FlashcardsModuleProps> = ({
   onClose,
 }) => {
   const { lang } = useLanguage();
-  const [idx, setIdx] = useState(0);
+  const [order, setOrder] = useState<number[]>(() => FLASHCARDS.map((_, i) => i));
+  const [pos, setPos] = useState(0);
   const [flipped, setFlipped] = useState(false);
-
+  const [starred, setStarred] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('eom_flashcard_starred');
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const idx = order[pos];
   const card = FLASHCARDS[idx];
-
-  const go = (nextIdx: number) => {
+  const shuffle = () => {
+    const next = FLASHCARDS.map((_, i) => i);
+    for (let i = next.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [next[i], next[j]] = [next[j], next[i]];
+    }
+    setOrder(next);
+    setPos(0);
     setFlipped(false);
-    setIdx(nextIdx);
-    const sid = MUSCLE_TO_STRUCTURE[FLASHCARDS[nextIdx].muscleId];
+  };
+  const toggleStar = () => {
+    const next = starred.includes(card.id)
+      ? starred.filter((id) => id !== card.id)
+      : [...starred, card.id];
+    setStarred(next);
+    try {
+      localStorage.setItem('eom_flashcard_starred', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  const go = (nextPos: number) => {
+    setFlipped(false);
+    setPos(nextPos);
+    const sid = MUSCLE_TO_STRUCTURE[FLASHCARDS[order[nextPos]].muscleId];
     if (sid) onSelectMuscleStructure(sid);
   };
 
@@ -232,19 +262,23 @@ export const FlashcardsModule: React.FC<FlashcardsModuleProps> = ({
           <h2 className="text-xs font-bold text-slate-900 sm:text-sm">{t(lang, 'flashcardsTitle')}</h2>
           <div className="text-[11px] text-slate-500">
             {lang === 'fa'
-              ? `کارت ${idx + 1} از ${FLASHCARDS.length} · هر ۷ عضله خارج چشمی`
-              : `Card ${idx + 1} of ${FLASHCARDS.length} · All 7 Extraocular Muscles`}
+              ? `کارت ${pos + 1} از ${FLASHCARDS.length} · هر ۷ عضله خارج چشمی`
+              : `Card ${pos + 1} of ${FLASHCARDS.length} · All 7 Extraocular Muscles`}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t(lang, 'close')}
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
-        >
-          <ChevronDown className="h-4 w-4 lg:hidden" />
-          <X className="hidden h-4 w-4 lg:block" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={shuffle} title={lang === 'fa' ? 'بر زدن کارت‌ها' : 'Shuffle cards'} className="rounded-lg px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-200/70 hover:text-slate-900">🔀</button>
+          <button type="button" onClick={toggleStar} title={lang === 'fa' ? 'نشان‌گذاری کارت' : 'Star card'} aria-pressed={starred.includes(card.id)} className="rounded-lg px-2 py-1.5 text-sm text-amber-500 hover:bg-slate-200/70">{starred.includes(card.id) ? '★' : '☆'}</button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t(lang, 'close')}
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+          >
+            <ChevronDown className="h-4 w-4 lg:hidden" />
+            <X className="hidden h-4 w-4 lg:block" />
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col justify-center overflow-y-auto px-4 py-3">
@@ -312,7 +346,7 @@ export const FlashcardsModule: React.FC<FlashcardsModuleProps> = ({
       <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/60 px-4 py-2.5">
         <button
           type="button"
-          onClick={() => go((idx - 1 + FLASHCARDS.length) % FLASHCARDS.length)}
+          onClick={() => go((pos - 1 + FLASHCARDS.length) % FLASHCARDS.length)}
           className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -327,7 +361,7 @@ export const FlashcardsModule: React.FC<FlashcardsModuleProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => go((idx + 1) % FLASHCARDS.length)}
+          onClick={() => go((pos + 1) % FLASHCARDS.length)}
           className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700"
         >
           {lang === 'fa' ? 'بعدی' : 'Next'}
@@ -456,6 +490,104 @@ export const LabelingModule: React.FC<LabelingModuleProps> = ({
             </div>
           </div>
         )}
+      </div>
+    </div>
+  );
+};
+
+/* ==================== YOUTUBE VIDEO LECTURES ==================== */
+interface VideosModuleProps {
+  onClose: () => void;
+}
+
+export const VideosModule: React.FC<VideosModuleProps> = ({ onClose }) => {
+  const { lang } = useLanguage();
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  return (
+    <div className="z-20 flex h-full w-full flex-col border-slate-200 bg-white text-slate-800 lg:w-96 lg:shrink-0 ltr:lg:border-l rtl:lg:border-r max-lg:border-t">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-2.5">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900 sm:text-base">{t(lang, 'videosTitle')}</h2>
+          <div className="text-xs text-slate-500">
+            {lang === 'fa'
+              ? `${YOUTUBE_VIDEOS.length} ویدیوی آموزشی منتخب`
+              : `${YOUTUBE_VIDEOS.length} curated educational videos`}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t(lang, 'close')}
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+        >
+          <ChevronDown className="h-4 w-4 lg:hidden" />
+          <X className="hidden h-4 w-4 lg:block" />
+        </button>
+      </div>
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        {YOUTUBE_VIDEOS.map((v) => (
+          <article key={v.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80">
+            {playingId === v.id ? (
+              <div className="aspect-video w-full">
+                <iframe
+                  className="h-full w-full"
+                  src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1`}
+                  title={lang === 'fa' ? v.titleFa : v.titleEn}
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPlayingId(v.id)}
+                className="relative block aspect-video w-full"
+                aria-label={lang === 'fa' ? `پخش ویدیو: ${v.titleFa}` : `Play video: ${v.titleEn}`}
+              >
+                <img
+                  src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+                <span className="absolute inset-0 grid place-items-center">
+                  <span className="grid h-14 w-14 place-items-center rounded-full bg-sky-600/90 text-xl text-white shadow-lg">▶</span>
+                </span>
+                <span className="absolute bottom-2 start-2 rounded-full bg-slate-900/70 px-2 py-0.5 text-xs font-semibold text-white">
+                  {v.author}
+                </span>
+              </button>
+            )}
+            <div className="space-y-1.5 p-3">
+              <h3 className="text-sm font-bold leading-relaxed text-slate-900">
+                {lang === 'fa' ? v.titleFa : v.titleEn}
+              </h3>
+              <p className="text-sm leading-relaxed text-slate-600">
+                {lang === 'fa' ? v.descFa : v.descEn}
+              </p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPlayingId(playingId === v.id ? null : v.id)}
+                  className="rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-700"
+                >
+                  {playingId === v.id
+                    ? lang === 'fa' ? 'توقف و بستن' : 'Stop & close'
+                    : lang === 'fa' ? 'پخش در همین صفحه' : 'Play inline'}
+                </button>
+                <a
+                  href={`https://www.youtube.com/watch?v=${v.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  YouTube ↗
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   );

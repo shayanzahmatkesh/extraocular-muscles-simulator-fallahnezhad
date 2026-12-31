@@ -39,6 +39,7 @@ import {
   LabelingModule,
   QuizModule,
   ReferencesDrawer,
+  VideosModule,
 } from './components/EducationalModules';
 import { LeftExplorerPanel } from './components/LeftExplorerPanel';
 import { OrbitViewport } from './components/OrbitViewport';
@@ -90,6 +91,7 @@ const ALL_NAV_TABS: ModuleId[] = [
   'quiz',
   'flashcards',
   'labeling',
+  'videos',
 ];
 
 export default function App() {
@@ -392,7 +394,10 @@ export default function App() {
       : undefined;
 
   const isStudyModule =
-    activeModule === 'quiz' || activeModule === 'flashcards' || activeModule === 'labeling';
+    activeModule === 'quiz' ||
+    activeModule === 'flashcards' ||
+    activeModule === 'labeling' ||
+    activeModule === 'videos';
 
   return (
     <div
@@ -482,6 +487,25 @@ export default function App() {
             <BookOpen className="h-3.5 w-3.5" />
             <span className="hidden md:inline">{t(lang, 'creditsBtn')}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            title={lang === 'fa' ? 'چاپ / ذخیره PDF این بخش' : 'Print / save this module as PDF'}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800"
+          >
+            <span aria-hidden="true">🖨️</span>
+            <span className="hidden md:inline">{lang === 'fa' ? 'چاپ / PDF' : 'Print / PDF'}</span>
+          </button>
+
+          <a
+            href="https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad/releases/download/offline-latest/extraocular-muscles-simulator-offline.zip"
+            title={lang === 'fa' ? 'نسخهٔ آفلاین کامل سایت (ZIP)' : 'Full offline site (ZIP)'}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800"
+          >
+            <span aria-hidden="true">⬇️</span>
+            <span className="hidden md:inline">{lang === 'fa' ? 'آفلاین ZIP' : 'Offline ZIP'}</span>
+          </a>
 
           {/* Bilingual EN / فارسی Toggle (generous touch target for mobile) */}
           <button
@@ -616,6 +640,8 @@ export default function App() {
               onSelectMuscleStructure={(id) => setSelectedStructureId(id)}
               onClose={() => setActiveModule('atlas')}
             />
+          ) : activeModule === 'videos' ? (
+            <VideosModule onClose={() => setActiveModule('atlas')} />
           ) : activeModule === 'labeling' ? (
             <LabelingModule
               currentIndex={labelIdx}
