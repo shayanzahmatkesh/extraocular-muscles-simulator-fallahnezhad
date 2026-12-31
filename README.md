@@ -5,8 +5,6 @@ An interactive 3D atlas and biomechanical simulator of the human extraocular mus
 **Live demo:** https://shayanzahmatkesh.github.io/extraocular-muscles-simulator-fallahnezhad/
 **Downloads:** Windows, Linux, and Android builds are on the [releases page](https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad/releases/latest). The web version installs as a PWA, which covers tablets and iOS.
 
-**Offline site (ZIP):** [extraocular-muscles-simulator-offline.zip](https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad/releases) — unzip and open `index.html`; the 3D atlas, quiz, flashcards and labeling game run without internet (YouTube videos and Google Fonts still need a connection). The ZIP is rebuilt from `main` by the *Offline Site ZIP* GitHub Actions workflow (`.github/workflows/offline-zip.yml`); until that workflow file is added to the repository, use the Windows/Linux/Android builds on the releases page or install the PWA.
-
 Prepared by **Shayan Zahmatkesh**, supervised by **Dr. Somaye Fallahnezhad**, Semnan University of Medical Sciences (SEMUMS). The interface is bilingual — English (LTR) and Persian (RTL) — with Vazirmatn typography.
 
 ## What you can do with it
@@ -19,7 +17,7 @@ Prepared by **Shayan Zahmatkesh**, supervised by **Dr. Somaye Fallahnezhad**, Se
 
 **Break it, clinically.** CN III, IV, and VI are drawn in place (remember LR6 SO4 R3), and you can simulate their palsies — down-and-out with ptosis, hypertropia with extorsion, esotropia with an abduction deficit — plus Brown syndrome, esotropia, and exotropia.
 
-**Study.** A 10-question quiz, flashcards (shuffle + star, saved on the device), a structure-labeling game, and a curated YouTube video module are built in.
+**Study.** A 10-question quiz, flashcards, and a structure-labeling exercise are built in.
 
 ## Development
 
@@ -32,7 +30,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` produces the web build, `npm run lint` type-checks, and `npm test` runs the anatomy/biomechanics unit tests. See `DEVELOPMENT.md`, `INSTALLATION.md`, and `SOFTWARE_ARCHITECTURE.md` for the longer story, and `ANATOMICAL_REFERENCES.md` / `ANATOMICAL_VALIDATION_REPORT.md` for how the anatomy was checked.
+`npm run build` produces the web build, `npm run lint` type-checks. See `DEVELOPMENT.md`, `INSTALLATION.md`, and `SOFTWARE_ARCHITECTURE.md` for the longer story, and `ANATOMICAL_REFERENCES.md` / `ANATOMICAL_VALIDATION_REPORT.md` for how the anatomy was checked.
 
 ## References
 

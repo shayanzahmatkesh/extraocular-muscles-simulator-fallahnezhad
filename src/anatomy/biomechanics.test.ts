@@ -13,8 +13,8 @@ import {
   gazeToQuaternion,
   rotateVec3ByQuat,
   sampleHTest,
-} from './biomechanics.ts';
-import { GLOBE_RADIUS, MUSCLE_ANCHORS, SPIRAL_OF_TILLAUX_MM } from './constants.ts';
+} from './biomechanics';
+import { GLOBE_RADIUS, MUSCLE_ANCHORS, SPIRAL_OF_TILLAUX_MM } from './constants';
 
 test('Spiral of Tillaux follows classical ascending distance ordering', () => {
   assert.ok(SPIRAL_OF_TILLAUX_MM.MR < SPIRAL_OF_TILLAUX_MM.IR);

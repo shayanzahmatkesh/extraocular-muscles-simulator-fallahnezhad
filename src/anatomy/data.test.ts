@@ -5,8 +5,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLINICAL_CASES, MUSCLES, NERVES, REFERENCES, STRUCTURES } from './data.ts';
-import { FLASHCARDS, LABELING_TARGETS, QUIZ_QUESTIONS } from './quizData.ts';
+import { CLINICAL_CASES, MUSCLES, NERVES, REFERENCES, STRUCTURES } from './data';
+import { FLASHCARDS, LABELING_TARGETS, QUIZ_QUESTIONS } from './quizData';
 
 test('Anatomical database covers all seven extraocular muscles accurately', () => {
   assert.equal(MUSCLES.length, 7);

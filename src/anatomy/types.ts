@@ -11,7 +11,6 @@ export type ModuleId =
   | 'quiz'
   | 'flashcards'
   | 'labeling'
-  | 'videos'
   | 'references';
 
 export type MuscleId = 'SR' | 'IR' | 'MR' | 'LR' | 'SO' | 'IO' | 'LPS';
