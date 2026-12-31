@@ -5,7 +5,7 @@ An interactive 3D atlas and biomechanical simulator of the human extraocular mus
 **Live demo:** https://shayanzahmatkesh.github.io/extraocular-muscles-simulator-fallahnezhad/
 **Downloads:** Windows, Linux, and Android builds are on the [releases page](https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad/releases/latest). The web version installs as a PWA, which covers tablets and iOS.
 
-**Offline site (ZIP):** [extraocular-muscles-simulator-offline.zip](https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad/releases/download/offline-latest/extraocular-muscles-simulator-offline.zip) — unzip and open `index.html`; the 3D atlas, quiz, flashcards and labeling game run without internet (YouTube videos and Google Fonts still need a connection). The ZIP is rebuilt from `main` by the *Offline Site ZIP* GitHub Actions workflow.
+**Offline site (ZIP):** [extraocular-muscles-simulator-offline.zip](https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad/releases) — unzip and open `index.html`; the 3D atlas, quiz, flashcards and labeling game run without internet (YouTube videos and Google Fonts still need a connection). The ZIP is rebuilt from `main` by the *Offline Site ZIP* GitHub Actions workflow (`.github/workflows/offline-zip.yml`); until that workflow file is added to the repository, use the Windows/Linux/Android builds on the releases page or install the PWA.
 
 Prepared by **Shayan Zahmatkesh**, supervised by **Dr. Somaye Fallahnezhad**, Semnan University of Medical Sciences (SEMUMS). The interface is bilingual — English (LTR) and Persian (RTL) — with Vazirmatn typography.
 

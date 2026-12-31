@@ -499,7 +499,7 @@ export default function App() {
           </button>
 
           <a
-            href="https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad/releases/download/offline-latest/extraocular-muscles-simulator-offline.zip"
+            href="https://github.com/shayanzahmatkesh/extraocular-muscles-simulator-fallahnezhad/releases"
             title={lang === 'fa' ? 'نسخهٔ آفلاین کامل سایت (ZIP)' : 'Full offline site (ZIP)'}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800"
           >
